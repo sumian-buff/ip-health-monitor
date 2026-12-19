@@ -16,6 +16,8 @@ from contract import clock_hint, extract_geo, response_outcome, strict_json
 from localdata import LocalStore, now
 
 URL = {
+    "SHIELD4": "https://api.ipify.org?format=json",
+    "SHIELD6": "https://api64.ipify.org?format=json",
     "IPQUERY": "https://api.ipquery.io/?format=json",
     "CLOUDFLARE": "https://www.cloudflare.com/cdn-cgi/trace",
     "IPINFO_PUBLIC": "https://ipinfo.io/json",
@@ -84,6 +86,16 @@ def failure(exc):
 
 
 def decode(source, text, ip):
+    if source in ("SHIELD4", "SHIELD6"):
+        # No unbound egress lookup. Return only equality, never store the second IP.
+        data = strict_json(text)
+        if (not isinstance(data, dict) or set(data) != {"ip"} or
+                type(data["ip"]) is not str or "%" in data["ip"] or type(ip) is not str):
+            raise ValueError("SHIELD_FORMAT")
+        expected, seen = ipaddress.ip_address(ip), ipaddress.ip_address(data["ip"])
+        if expected.version != int(source[-1]):
+            raise ValueError("SHIELD_FAMILY")
+        return dict(kind="OK" if seen == expected else "EXIT_CHANGED")
     if source=="IPQUERY":
         from enrichment import decode_reputation
         return decode_reputation(text,ip)
@@ -103,9 +115,13 @@ async def fetch(source, ip, port, timeout, interval, token, meta, *, protocol="h
         raise ValueError("TARGET")
     headers = {
         "Accept-Encoding": "identity",
-        "User-Agent": "IPHealthMonitor/4.0",
+        "User-Agent": "IPHealthMonitor/4.1",
         "Accept": "text/plain" if source == "CLOUDFLARE" else "application/json",
     }
+    if source.startswith("SHIELD"):
+        if type(ip) is not str or "%" in ip or ipaddress.ip_address(ip).version != int(source[-1]):
+            raise ValueError("SHIELD_PIN")
+        headers["Cache-Control"] = "no-cache, no-store"
     if source == "IPINFO_LITE":
         headers["Authorization"] = "Bearer " + LocalStore.check_token(token)
     elif token is not None:
@@ -149,8 +165,11 @@ async def fetch(source, ip, port, timeout, interval, token, meta, *, protocol="h
             text = data.decode("utf-8-sig")
             if text.lstrip().startswith("<") or "cf-chl-" in text.lower():
                 return dict(kind="CHALLENGE")
+            if source.startswith("SHIELD") and (h.get("Age", "0") != "0" or any(
+                    "hit" in h.get(k, "").lower() for k in ("cf-cache-status", "x-cache", "cache-status"))):
+                return dict(kind="FORMAT")
             parsed = decode(source, text, ip)
-            if parsed["kind"] == "OK" and source not in {"IPQUERY","PROXY_V6"}:
+            if parsed["kind"] == "OK" and source not in {"IPQUERY","PROXY_V6","SHIELD4","SHIELD6"}:
                 parsed["delta"] = clock_hint(
                     h.get("Date"),
                     start,

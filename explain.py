@@ -115,6 +115,9 @@ def show(ui):
         if dialogs.confirm(ui,"校时后重新核验",
             "请先对照可信时间，确认电脑时间已经正确。继续后将按原网络设置请求两家核验，仍遵守每家最短间隔、额度和等待期限。只有取得有效结果才会解除时间暂停。","已确认时间，复验"):
             ui.engine.post("confirmed_clock",confirmed=True,epoch=d.epoch)
+    elif t=="shield":
+        import ui4
+        ui4.settings(ui)
     elif t=="details":
         import ui4
         ui4.details(ui)

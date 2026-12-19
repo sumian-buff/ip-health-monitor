@@ -1,4 +1,4 @@
-// Windows .NET Framework. No elevation, scripts, network or account access. Only reverses an owned Path entry on removal.
+// Per-user setup. Only the separately verified protection remover uses UAC.
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
@@ -16,16 +16,16 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("IP 健康监测 · 安装管理")]
 [assembly: AssemblyProduct("IP 健康监测")]
-[assembly: AssemblyVersion("4.0.0.2")]
-[assembly: AssemblyFileVersion("4.0.0.2")]
+[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyFileVersion("4.1.0.0")]
 
-internal sealed class ClientPackage {
+internal sealed partial class ClientPackage {
     public sealed class ListFile {
         public string version { get; set; }
         public Dictionary<string,string> hash { get; set; }
     }
 
-    public const string Revision="4.0.0-rc3";
+    public const string Revision="4.1.0";
     const string Exe="IPHealthMonitor.exe";
     const string Owned="IPHealthMonitor.31.CurrentUser";
     const string LinkName="IP 健康监测.lnk";
@@ -127,11 +127,11 @@ internal sealed class ClientPackage {
         try {
             link=shell.CreateShortcut(file);
             if(write) {
-                link.TargetPath=ProgramPath;
+                link.TargetPath=expected??ProgramPath;
                 link.Description=Owned;
-                link.WorkingDirectory=folder;
+                link.WorkingDirectory=Path.GetDirectoryName(expected??ProgramPath);
                 link.Arguments=args;
-                link.IconLocation=ProgramPath+",0";
+                link.IconLocation=(expected??ProgramPath)+",0";
                 link.Save();
             }
             return Same((string)link.TargetPath,expected??ProgramPath) && (string)link.Arguments==args &&
@@ -144,7 +144,7 @@ internal sealed class ClientPackage {
 
     public void Install() {
         CheckRoots();
-        bool backupOnly=Directory.Exists(root)&&!Directory.EnumerateFileSystemEntries(root).Any(x=>(!Same(x,Path.Combine(root,"3.2.0")) && !Same(x,Path.Combine(root,"4.0.0-rc1")) && !Same(x,Path.Combine(root,"4.0.0-rc2")))||!Directory.Exists(x));
+        bool backupOnly=Directory.Exists(root)&&!Directory.EnumerateFileSystemEntries(root).Any(x=>(!Same(x,Path.Combine(root,"3.2.0")) && !Same(x,Path.Combine(root,"4.0.0-rc1")) && !Same(x,Path.Combine(root,"4.0.0-rc2")) && !Same(x,PreviousDir))||!Directory.Exists(x));
         if(Directory.Exists(root)&&!backupOnly||File.Exists(root)||File.Exists(menu))
             throw new IOException("已有安装目录或快捷方式。未覆盖任何已有版本。");
         CheckPackage();
@@ -282,18 +282,14 @@ internal sealed class ClientPackage {
 
     public void Remove(bool keep=true) {
         CheckInstalled();
-        foreach(var p in Process.GetProcessesByName("IPHealthMonitor")) {
-            using(p) {
-                if(Same(p.MainModule.FileName,ProgramPath))
-                    throw new IOException("请先右键托盘图标选择「退出监测」，再移除本版本。");
-            }
-        }
+        RequireExited();
         var ours=new List<string>();
         if(CheckLink(menu,"",false)) ours.Add(menu);
         if(CheckLink(startup,"--tray",false)) ours.Add(startup);
         if(CheckLink(quick,"",false)) ours.Add(quick);
         if(CheckLink(command,"--terminal",false,Path.Combine(folder,"bin","ipcheck.exe")))ours.Add(command);
         var saved=keep?new List<string>():PersonalFiles();
+        RemoveProtection();
         UndoPath();
         foreach(var link in ours) File.Delete(link);
         foreach(var file in saved) File.Delete(file);
@@ -307,6 +303,7 @@ internal sealed class SetupWindow : Form {
     readonly Label status=new Label();
     readonly Label detail=new Label();
     readonly Button primary=new Button(), verify=new Button(), remove=new Button();
+    readonly Button protection=new Button(), rollback=new Button();
     readonly Color green=Color.FromArgb(5,103,85);
     readonly Color ink=Color.FromArgb(24,49,65);
     readonly Color muted=Color.FromArgb(77,100,117);
@@ -333,7 +330,7 @@ internal sealed class SetupWindow : Form {
         package=pkg;
         Text="IP 健康监测 · 安装管理";
         AutoScaleDimensions=new SizeF(96,96); AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(534,338);
+        ClientSize=new Size(534,398);
         BackColor=Color.FromArgb(243,246,249);
         Font=new Font("Microsoft YaHei UI",10,FontStyle.Regular);
         StartPosition=FormStartPosition.CenterScreen;
@@ -353,10 +350,12 @@ internal sealed class SetupWindow : Form {
         detail.Bounds=new Rectangle(17,53,453,75);
         detail.ForeColor=muted;
         panel.Controls.Add(detail);
-        Caption(this,"当前用户安装。移除时可保留个人记录。此候选版未签名。",new Rectangle(23,227,495,36),9,FontStyle.Regular,muted);
-        ActionButton(primary,"打开程序",new Rectangle(366,273,144,41),true,delegate {Perform(package.Installed?"open":"install");});
-        ActionButton(verify,"核对文件",new Rectangle(239,273,117,41),false,delegate {Perform("verify");});
-        ActionButton(remove,"移除此版本",new Rectangle(24,273,126,41),false,delegate {
+        Caption(this,"默认普通监测。Claude 保护可在向导中单独选择。本版未签名。",new Rectangle(23,220,495,36),9,FontStyle.Regular,muted);
+        ActionButton(primary,"打开程序",new Rectangle(351,265,159,41),true,delegate {Perform(package.IsPrior?"upgrade":package.Installed?"open":"install");});
+        ActionButton(rollback,"回到 4.0 RC3",new Rectangle(24,327,150,40),false,delegate {Perform("rollback");});
+        ActionButton(protection,"单独移除 Claude 保护",new Rectangle(285,327,225,40),false,delegate {Perform("shield");});
+        ActionButton(verify,"核对文件",new Rectangle(222,265,117,41),false,delegate {Perform("verify");});
+        ActionButton(remove,"移除此版本",new Rectangle(24,265,150,41),false,delegate {
             var answer=MessageBox.Show(this,"移除本版本时，保留绑定、设置与历史吗？\n\n选「是」保留记录并移除程序。选「否」会再确认一次是否清理当前记录。选「取消」返回。\n本程序加入的 PATH 和快捷方式也会移除。升级备份始终保留。",
                 "移除并保留个人记录？",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button3);
             if(answer==DialogResult.Yes) Perform("remove");
@@ -367,32 +366,56 @@ internal sealed class SetupWindow : Form {
             if(working&&e.CloseReason==CloseReason.UserClosing) e.Cancel=true;
         };
         UpdateControls();
-        status.Text=package.Installed?"当前用户已安装":"当前用户尚未安装此版本";
-        detail.Text=package.Installed?"可打开已有程序，或核对安装目录中的文件完整性。需要移除时，请先从托盘退出监测。":
+        status.Text=package.IsPrior?"可从 4.0 RC3 升级":package.Installed?"当前用户已安装":"当前用户尚未安装此版本";
+        detail.Text=package.IsPrior?"请先退出旧监测器。升级将保留已有绑定、设置、历史和旧版程序。打开新版后可在设置里选择 Claude 保护。":package.Installed?"可打开已有程序，或核对安装目录中的文件完整性。需要移除时，请先从托盘退出监测。":
             package.HasMedia?"安装到当前用户的程序目录并添加开始菜单入口。首次使用时会要求你核对并确认固定出口。":
             "本工具可核对和移除已安装的同版本客户端。如需安装，请先完整解压 Windows 版。";
     }
 
+    double HeightScale() {using(var g=CreateGraphics())return g.DpiY/96.0;}
     void UpdateControls() {
         bool installed=package.Installed;
-        primary.Text=installed?"打开程序":"安装并打开";
+        primary.Text=package.IsPrior?"升级并打开":installed?"打开程序":"安装并打开";
         primary.Enabled=verify.Enabled=!working&&(installed||package.HasMedia);
-        remove.Enabled=!working&&installed;
+        remove.Enabled=!working&&installed&&!package.IsPrior;
+        rollback.Enabled=!working&&package.CanRollback;
+        protection.Enabled=!working&&package.HasProtection;
+        ClientSize=new Size(ClientSize.Width,(int)(HeightScale()*(package.CanRollback||package.HasProtection?398:332)));
+        protection.Visible=package.HasProtection;
+        rollback.Visible=package.CanRollback;
         Cursor=working?Cursors.WaitCursor:Cursors.Default;
     }
 
     void Perform(string action) {
         if(working) return;
+        bool pathConfirmed=false;
+        if(action=="upgrade"||action=="rollback"){
+            if(MessageBox.Show(this,action=="upgrade"?"请先从托盘退出旧版。将核对两个版本，保留个人记录及原程序，更新本程序创建的快捷方式。继续升级？":
+                "请先退出 Claude 和监测器。将保留个人记录，恢复已核验的 4.0 RC3 和原快捷方式，移除 4.1 程序。继续回退？",
+                "确认切换版本",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+            if(package.HasPath){
+                if(MessageBox.Show(this,"已确认的 ipcheck 入口随版本变化。只替换当前用户 PATH 里本程序曾添加的那一项，是否同意？",
+                    "更新已有 PATH 条目",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+                pathConfirmed=true;
+            }
+        }
+        if((action=="remove"||action=="purge"||action=="rollback"||action=="shield")&&package.HasProtection){
+            if(MessageBox.Show(this,"请先退出 Claude 和监测器。继续后会请求管理员权限，移除 4.1 专用服务及其过滤规则。之后 Claude 可按系统设置自行联网。已有独立守护不变。是否继续？",
+                "移除本版 Claude 保护？",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
+        }
         working=true; UpdateControls();
         status.Text="正在核对文件…"; detail.Text="请稍候。所有校验都在本机完成。";
         Thread thread=new Thread((ThreadStart)delegate {
             string problem=null;
             try {
                 if(action=="install") package.Install();
+                else if(action=="upgrade"||action=="rollback") package.SwitchVersion(action=="rollback",pathConfirmed);
+                else if(action=="shield") package.RemoveProtection();
+                else if(action=="verify"&&package.IsPrior){package.CheckPackage();package.CheckPrior();}
                 else if(action=="remove"||action=="purge") package.Remove(action!="purge");
                 else if(package.Installed) package.CheckInstalled();
                 else package.CheckPackage();
-                if(action=="install" || action=="open") {
+                if(action=="install" || action=="open" || action=="upgrade") {
                     var si=new ProcessStartInfo(package.ProgramPath);
                     si.WorkingDirectory=Path.GetDirectoryName(package.ProgramPath);
                     si.UseShellExecute=false;
@@ -408,6 +431,10 @@ internal sealed class SetupWindow : Form {
                 working=false; UpdateControls();
                 if(problem!=null) {
                     status.Text="操作未完成"; detail.Text=problem;
+                } else if(action=="rollback") {
+                    status.Text="已回到 4.0 RC3"; detail.Text="个人记录已保留。请从开始菜单打开，后续使用 4.0 RC3 安装管理。";
+                } else if(action=="shield") {
+                    status.Text="已移除 4.1 专用保护"; detail.Text="监测器和个人记录已保留，Claude 将按系统设置联网。";
                 } else if(action=="purge") {
                     status.Text="已移除本版本"; detail.Text="已清理归属确认的当前记录。升级备份及其他文件保留。";
                 } else if(action=="remove") {
@@ -431,8 +458,10 @@ internal static class Manager {
         try {
             SetProcessDPIAware();
             var pkg=ClientPackage.Here();
+            if(args.Length==1 && args[0]=="--verify-media") { pkg.CheckPackage(); return 0; }
             if(args.Length==1 && args[0]=="--verify") {
-                if(pkg.Installed) pkg.CheckInstalled();
+                if(pkg.IsPrior) { pkg.CheckPackage(); pkg.CheckPrior(); }
+                else if(pkg.Installed) pkg.CheckInstalled();
                 else pkg.CheckPackage();
                 return 0;
             }

@@ -174,6 +174,22 @@ def guidance(m):
         return Advice("仅观察" if e["observer_on"] else "待绑定","未确认固定出口",m["text"][0]+"。没有固定基准，不能为终端放行。",
                       "需要长期监测时，先打开代理，选择你的常用线路。","确认预期国家和地址并保存后，才会按固定线路判断。","设置线路","bind")
     c=m["colors"]
+    guard=e.get("shield",{})
+    if guard.get("enabled") and c["route"]!="RED" and guard["state"]!="LINE":
+        state=guard["state"]
+        if state in ("OPEN","IDLE") and c["tray"]=="GREEN" and c["guard"]=="GREEN":
+            line="仅放行指定代理" if state=="OPEN" else "已拦截 · 启动再核验"
+            return Advice("保护中" if state=="OPEN" else "保护待命",line,
+                 guard["action"]+" 已识别 "+str(guard["count"])+" 个程序。",
+                 guard.get("hint","无需操作。可在管理页提前核验，避免第一次连接等待。"),
+                 "只保护已识别的本机程序。浏览器与其他子工具需单独判断。",
+                 "管理 Claude 保护","shield")
+        if state not in ("OPEN","IDLE"):
+            wait=guard.get("remaining",0)
+            return Advice("Claude 暂停" if c["guard"]=="RED" else "Claude 核验",
+                guard["title"],guard["action"],
+                ("约 "+str(wait)+" 秒后再试。") if wait else "保持已确认的线路。若需要调整，打开下方的管理页。",
+                "待服务、代理身份和出口重新核实后才允许访问指定端口。","管理 Claude 保护","shield")
     if m["reason"]=="SPLIT":
         return Advice("线路暂停","查询分流异常","规则显示至少一项核验会绕开预期代理或被拒绝。已停止该轮请求。",
           "核对代理规则，恢复原线路。","规则和本地连接符合要求后自动继续。","查看分流","details")

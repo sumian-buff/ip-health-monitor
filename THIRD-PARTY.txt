@@ -1,4 +1,4 @@
-IP 健康监测 4.0　｜　来源与许可摘要
+IP 健康监测 4.1　｜　来源与许可摘要
 
 IP Geolocation by DB-IP
 https://db-ip.com
@@ -14,7 +14,7 @@ DB-IP does not endorse the program.  No GeoLite2 or GeoIP2 data is included.
 在线地址与地区来自 Cloudflare 和 IPinfo。完整 IP 不随分享包提供。
 https://www.cloudflare.com/   https://ipinfo.io/
 可选网络属性来自 IPQuery https://ipquery.io/
-可选代理 IPv6 地址回显来自 ipify https://www.ipify.org/
+可选代理 IPv6 地址回显和 Claude 保护出口核对来自 ipify https://www.ipify.org/
 上述服务自行维护数据和访问政策，使用时服务会看到请求出口。
 
 Windows 时区对照摘自 Unicode CLDR release-48 windowsZones.xml，经整理为地区代码集合。

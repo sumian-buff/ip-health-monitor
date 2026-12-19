@@ -54,11 +54,11 @@ def test_V09_loopback_transport(site,scheme,monkeypatch):
             req=dict(source=site,protocol=scheme)
             token="synthetic_token" if site=="IPINFO_LITE" else None
             async with server:
-                first=await sources.perform(req,"192.0.2.11",port,3,45,token,threading.Event())
+                first=await sources.perform(req,"2001:db8::11" if site=="SHIELD6" else "192.0.2.11",port,3,45,token,threading.Event())
                 assert first["kind"]!="OK"
                 assert not protocol_errors
                 assert seen==[urlsplit(sources.URL[site]).hostname]
-            second=await sources.perform(req,"192.0.2.11",port,3,45,token,threading.Event())
+            second=await sources.perform(req,"2001:db8::11" if site=="SHIELD6" else "192.0.2.11",port,3,45,token,threading.Event())
             assert second["kind"]!="OK"
             assert not any(h not in ('127.0.0.1',b'127.0.0.1') for h in dns)
             assert tcp==[("127.0.0.1",port)]*2

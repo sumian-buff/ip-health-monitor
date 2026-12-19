@@ -143,7 +143,7 @@ def inspect_network(ui):
     d = dialogs.Panel(
         ui,
         "本机环境与守护",
-        "这里显示当前配置与 Claude 守护的文件报告。网站的实际路由仍需单独确认。",
+        "这里显示当前代理和 Claude 保护状态。网站的实际路由仍需单独确认。",
         521,
     )
     b = d.body
@@ -161,20 +161,27 @@ def inspect_network(ui):
     if l.get("bypass"):
         value_line(b, "例外规则命中", "、".join(incidents.STANDARD.get(k, k) for k in l["bypass"]))
     b.addWidget(divider())
-    value_line(
-        b, "守护报告", {"NA":"通用模式 · 未接入","GREEN": "正常", "RED": "暂停或身份不符", "GRAY": "待确认"}[m["colors"]["guard"]]
-    )
+    shield=m.get("enhanced",{}).get("shield",{})
+    if shield.get("enabled"):
+        value_line(b,"Claude 保护",shield["title"])
+        value_line(b,"登记范围",ui4.coverage(shield))
+        value_line(b,"已登记文件",str(shield["count"])+" 个（含辅助程序）" if shield["count"] else "待核实")
+        b.addWidget(lab(shield["action"],"muted",True))
+        if shield.get("hint"):b.addWidget(lab(shield["hint"],"muted",True))
+        b.addWidget(btn("管理 Claude 保护",lambda: (d.accept(),ui4.settings(ui))))
+    else:
+        value_line(b,"守护报告",{"NA":"通用模式 · 未接入","GREEN":"正常","RED":"暂停或身份不符","GRAY":"待确认"}[m["colors"]["guard"]])
     value_line(b, "最近出口探测", sf.short_time(m["last_probe"], True))
     today = [v for v in m["history"]["interruptions"] if v["at"] >= time.time() * 1000 - 86400000]
     n = ("至少 " if len(today) >= 250 else "") + str(len(today)) + " 次"
     value_line(b, "近 24 小时暂停", n + "（按监测期间的记录）")
     b.addWidget(
-        lab("守护暂停会立即显示并记入历史。持续 5 秒才弹出系统通知，身份不符则立即通知。", "muted", True)
+        lab("朋友版按用户和程序路径限制出站。浏览器和未列出的工具不在范围内。" if shield.get("enabled") else "独立守护报告持续暂停 5 秒时会弹出通知，身份不符则立即通知。", "muted", True)
     )
     value_line(
         b,
         "进程身份",
-        {"verified": "三个进程的路径与启动时间匹配", "mismatch": "与报告不符"}.get(
+        {"verified": "已核对本机服务和过滤规则" if shield.get("enabled") else "三个进程的路径与启动时间匹配", "mismatch": "与报告不符"}.get(
             m["identity"], "未独立核实"
         ),
     )
@@ -308,7 +315,7 @@ class Overview(QWidget):
         top.addWidget(btn("本机详情", lambda: inspect_network(ui), "link", "right"))
         content.addLayout(top)
         self.rows = []
-        for i, name in enumerate(("代理与 TUN", "Claude 守护", "IPv6 选路", "账号与站点")):
+        for i, name in enumerate(("代理与 TUN", "Claude 保护", "IPv6 选路", "账号与站点")):
             r = row(gap=15)
             title = lab(name, "strong")
             title.setFixedWidth(119)
@@ -334,6 +341,8 @@ class Overview(QWidget):
 
     def refresh(self):
         if self.ui.model.get("pin"):
+            if self.ui.model.get("enhanced",{}).get("shield",{}).get("enabled"):
+                self.ui.engine.post("shield_warm")
             self.ui.engine.post("refresh")
         else:
             self.ui.engine.post("offer")
@@ -400,6 +409,12 @@ class Overview(QWidget):
             description += f"   ·   近 24 小时暂停 {n}{'+' if n >= 250 else ''} 次"
         if d["guard"]=="NA":description="通用模式，不需要安装 Claude 或守护"
         e=m.get("enhanced",{})
+        protection=e.get("shield",{})
+        if protection.get("enabled"):
+            guard=protection["title"]
+            description=ui4.coverage(protection)
+            if protection.get("hint"):
+                description+=" · 查看本机详情"
         self.audit_line.setText(ui4.summary(e))
         self.audit_line.setVisible(bool(e))
         v6 = {
@@ -868,7 +883,7 @@ class Preferences(QWidget):
         b.addWidget(pane)
         f, options = card(17, 8)
         strip=row()
-        strip.addWidget(lab("增强检查与终端","lead"))
+        strip.addWidget(lab("Claude 保护与增强检查","lead"))
         strip.addStretch()
         self.features=btn("管理可选功能",lambda:ui4.settings(ui))
         strip.addWidget(self.features)

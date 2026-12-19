@@ -20,6 +20,14 @@ def verdict(m,target,allow=False):
     elif m['reason']!="OK":wait.append(surface.RULES[m["reason"]])
     if x["asn"]=="REQUIRED_MISSING" or x["proxy"]!="OK" or x["pin"]!="OK":
         wait.append("代理身份、出口或网络归属尚未核实")
+    shield=e.get("shield",{})
+    if target=="claude" and shield.get("enabled"):
+        if shield.get("state") in ("CHECK","PROBING","WORKING","LINE","IDLE","RECOVERY"):
+            wait.append(shield["title"]+"，请等待本机保护核验")
+        elif not shield.get("open") or shield.get("expires",0)<=time.monotonic() or d["guard"]!="GREEN":
+            hard.append("Claude 保护未放行，请先查看桌面灯")
+        elif not shield.get("cli"):
+            hard.append("未覆盖这个原生 Claude Code 入口，请先核对安装位置")
     if e.get("guarded"):
         if d["guard"]=="RED":hard.append("Claude 守护已暂停")
         elif d["guard"]!="GREEN" or not e.get("verified"):wait.append("等待本机守护身份与新报告")
@@ -45,11 +53,16 @@ def verdict(m,target,allow=False):
 def summarize(m,target,allow):
     v=verdict(m,target,allow)
     e=m["enhanced"]
+    shield=e.get("shield",{})
+    if target=="claude" and shield.get("enabled"):
+        v.update(shield=True,covered=shield.get("cli",[]))
     cf,ip=m["series"][:2]
     details=[m["address"]+" · Cloudflare "+cf["value"]+" / IPinfo "+ip["value"],
           "本地库  "+e["offline"]["text"],"IPQuery  "+e["rep"]["text"],
           "守护  "+({"GREEN":"已核实","GRAY":"待核实","RED":"暂停","NA":"通用模式，未接入"}[m["colors"]["guard"]]),
           "IPv6  "+{"CANDIDATE":"有候选旁路，尚未证实","NOT_SEEN":"未发现候选路径"}.get(m["x"]["v6"],"未核实")+" · 时区  "+e["zone"]]
+    if shield.get("enabled"):
+        details[2]="Claude 保护  "+shield["title"]+" · 已识别 "+str(shield["count"])+" 个程序"
     for k in ([TARGETS[target]] if target!="line" else ["CLAUDE_CODE","CODEX_CLI","CHATGPT","GEMINI","PAYPAL"]):
         details.append({"CLAUDE_CODE":"Claude Code","CODEX_CLI":"Codex CLI"}.get(k,k)+"  "+audit.NAMES.get(e["audit"]["items"][k]["code"],"未核实"))
     v.update(details=details,proxy=m["cfg"]["network"]["proxy_url"],

@@ -183,3 +183,117 @@ def test_V02_verified_proxy_only(monkeypatch):
     monkeypatch.setattr(integration,"registered",lambda *_:True)
     assert "启动项" in integration.start_once(dict(path="C:\\fake\\v2rayn.exe"))
     assert not runs
+
+
+def test_V41_wizard_checkbox_is_optional_and_must_be_confirmed(page,app,monkeypatch):
+    w,e,h,out=page
+    offer=dict(guarded=False,active=False,choices=[dict(label="Xray",protocol="http",port=3128,system=False,guarded=False)])
+    d=ui4.Wizard(w,offer)
+    d.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    d.show()
+    d.update_state("tested",dict(stamp="demo",address="…",country="JP",deadline=time.monotonic()+60))
+    d.next()
+    assert d.pages.currentIndex()==2 and not d.options.protect.isChecked()
+    decision=iter([False,True])
+    seen=[]
+    def choose(parent,title,text,action):
+        seen.append(text)
+        return next(decision)
+    monkeypatch.setattr(ui4,"confirmed",choose)
+    d.options.protect.click()
+    assert not d.options.protect.isChecked() and "shield_action" not in d.options.data()
+    d.options.protect.click()
+    assert d.options.protect.isChecked() and d.options.data()["shield_confirm"] is True
+    assert all("ipify" in s and "25 秒" in s and "Windows" in s and "移除" in s for s in seen)
+    assert not h.requests and not any(c=="wizard_save" for c,v in out)
+    d.go.click()
+    command,args=out[-1]
+    assert command=="wizard_save" and args["shield_action"]=="enable"
+    assert not args["terminal"] and "path" not in args and not args["reputation"]
+    d.update_state("wizard_saved",{})
+
+
+@pytest.mark.parametrize("legacy,proto",[(True,"http"),(False,"socks5h")])
+def test_V41_no_second_guard_or_socks_only(page,app,monkeypatch,legacy,proto):
+    w,e,h,out=page
+    d=ui4.Wizard(w,dict(guarded=legacy,active=False,choices=[dict(label="Xray",protocol=proto,port=8888,system=False,guarded=legacy)]))
+    d.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    d.show()
+    d.update_state("tested",dict(stamp="demo",address="…",country="JP",deadline=time.monotonic()+60))
+    d.next()
+    monkeypatch.setattr(ui4,"confirmed",lambda *args:pytest.fail("must not prompt"))
+    d.options.protect.click()
+    assert not d.options.protect.isChecked() and "shield_action" not in d.options.data()
+    assert d.options.protect.isEnabled()!=legacy
+    assert not h.requests
+    d.reject()
+
+
+def test_V41_settings_remove_and_repair_are_distinct(page,app,monkeypatch):
+    import claude_shield as cs
+    w,e,h,out=page
+    check(e)
+    m=copy.deepcopy(confirm(e))
+    m["cfg"]["network"]["proxy_url"]="http://127.0.0.1:3128"
+    cs.present(m,cs.view("SERVICE",enabled=True,registered=True))
+    w.render(m)
+    d=ui4.dialogs.Panel(w,"test")
+    d.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    o=ui4.Options(d,d.body,m)
+    assert o.protect.isChecked() and "shield_confirm" not in o.data()
+    monkeypatch.setattr(ui4,"confirmed",lambda *args:False)
+    o.protect.click()
+    assert o.protect.isChecked() and "shield_action" not in o.data()
+    monkeypatch.setattr(ui4,"confirmed",lambda *args:True)
+    o.protect.click()
+    assert o.data()["shield_action"]=="remove" and o.data()["shield_confirm"]
+    o.protect.click()
+    assert "shield_action" not in o.data()
+    o.repair.click()
+    assert o.data()["shield_action"]=="repair"
+    assert not any(k=="extra" for k,_ in out)
+    w.switch(0)
+    assert w.model["colors"]["guard"]=="RED"
+    assert advice.guidance(w.model).target=="shield"
+    d.reject()
+    d.deleteLater()
+
+
+@pytest.mark.parametrize("status",["OPEN","IDLE","CHANGED","PROBING","SERVICE","UNCOVERED","RETRY"])
+def test_V41_reasons_and_desktop_visibility(page,app,status):
+    import claude_shield as cs
+    w,e,h,out=page
+    check(e)
+    m=copy.deepcopy(confirm(e))
+    value=cs.view(status,enabled=True,count=4,desktop=1,registered=True,expires=time.monotonic()+2,open=status in ("OPEN","RETRY"))
+    cs.present(m,value)
+    w.render(m)
+    for pos in range(4):w.switch(pos)
+    lamp=advice.guidance(w.model)
+    assert lamp.target=="shield" and h.ip not in str(lamp)
+    assert "Claude" in ui4.features(m)
+    assert m["colors"]["tray"]==("RED" if status in cs.HARD else "YELLOW" if status=="RETRY" else "GRAY" if status=="PROBING" else "GREEN")
+    assert h.ip not in ui4.diagnostics(m)
+
+
+@pytest.mark.parametrize("desktop,code", [(False, True), (True, False), (True, True)])
+def test_V41_coverage_and_user_refresh(page,app,desktop,code):
+    import claude_shield as cs
+    w,e,h,out=page
+    check(e)
+    m=copy.deepcopy(confirm(e))
+    w.render(m)
+    w.pages[0].refresh()
+    assert out[-1][0]=="refresh" and not any(name=="shield_warm" for name,_ in out)
+    marker="5a"*32
+    value=cs.view("IDLE",enabled=True,registered=True,expires=time.monotonic()+2,
+                  count=2,desktop=int(desktop),cli=[marker] if code else [])
+    cs.present(m,value)
+    w.render(m)
+    w.switch(0)
+    label=w.pages[0].rows[1][1].text()
+    assert ("桌面端已登记" in label)==desktop and ("原生 Code 已登记" in label)==code
+    assert ui4.coverage(value) in ui4.diagnostics(m)
+    assert marker not in label+ui4.diagnostics(m)
+    w.pages[0].refresh()
+    assert [cmd for cmd,_ in out[-2:]]==["shield_warm","refresh"]

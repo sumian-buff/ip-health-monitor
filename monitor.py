@@ -1,9 +1,10 @@
-"""4.0 coordination. Keeps the 3.2 writer, evidence and manual-event contracts."""
+"""4.1 coordination. Keeps the 3.2 writer, evidence and manual-event contracts."""
 from __future__ import annotations
 import copy, os, queue, secrets, sys, threading, time
 from urllib.parse import urlsplit
 from pathlib import Path
 import integration
+import claude_shield, shield_bridge
 import audit, contract, discovery, enrichment as extra, guard, incidents, judgement
 import ledger, limits, localcheck, localdata as ld, onboarding as setup, repository as repo, sources, surface
 from engine import Engine, Host
@@ -42,8 +43,10 @@ class Monitor(Engine):
         self.user_session=secrets.token_hex(12)
         self.realtime=False
         self.ipc_state="未启动"
+        self.shield=None
 
     def new_epoch(self):
+        if getattr(self, "shield", None): self.shield.invalidate()
         if getattr(self,"proof",None) and getattr(self,"wizard_active",False):
             self.emit("wizard_error",text=setup.EXPLAIN["STALE_APPROVAL"])
         self.wizard_cancel.set()
@@ -78,11 +81,16 @@ class Monitor(Engine):
         self.guard_real=bool(self.cfg["profile"]=="guarded" or self.auto_detect)
         self.read_local(full=True)
         self.refresh_enrichment()
+        if self.host.names == "production" and self.root == ld.HOME and shield_bridge.installed_client():
+            self.shield = claude_shield.Controller(self)
         self.realtime=True
 
     def stop_store(self):
         clean=self.realtime and self.closing.is_set() and self.host.names=="production"
         self.realtime=False
+        if self.shield:
+            self.shield.close()
+            self.shield=None
         self.wizard_cancel.set()
         if self.wizard_worker:
             try:self.wizard_worker.result(timeout=12)
@@ -120,7 +128,7 @@ class Monitor(Engine):
                 if self.net and any(self.net.get(k)!=n.get(k) for k in ("route","topology","status","audit","bypass")):
                     self.new_epoch()
                 self.net=n
-                self.next_local=now+10
+                self.next_local=now+(3 if self.shield and self.shield.last["enabled"] else 10)
                 if now>=self.next_slow:self.next_slow=now+60
         if was and (self.wizard_worker or self.proof):
             self.wizard_cancel.set()
@@ -154,6 +162,16 @@ class Monitor(Engine):
 
     def allowed_target(self,site):
         return urlsplit(sources.URL[site]).hostname not in self.net.get("audit",{}).get("blocked",[])
+
+    def transition(self, frame):
+        # Record pauses in history independently of the ordinary probe scheduler.
+        if self.shield and not self.guard_real:
+            state = self.shield.last
+            if state["enabled"]:
+                frame = dict(frame, guard=claude_shield.report(state))
+            elif state["state"] == "OFF":
+                frame = dict(frame, friend_off=True)
+        super().transition(frame)
 
     def ready(self,f,trial=False):
         return (not self.closing.is_set() and not self.invalidate.is_set() and not self.wizard_active and
@@ -256,6 +274,9 @@ class Monitor(Engine):
         self.publish_due=0
 
     def propose(self):
+        if self.shield and self.shield.task:
+            self.emit("message",text="请等待 Claude 保护设置生效。")
+            return
         if self.wizard_worker or self.pending or self.flight:
             self.emit("message",text="正在核验，完成后再打开向导。")
             return
@@ -323,6 +344,7 @@ class Monitor(Engine):
             self.helper=helper
             self.proxy_note=""
         integration.apply(self,a)
+        if self.shield: self.shield.configure(a)
 
     def save_proof(self,a):
         proof=self.proof
@@ -419,7 +441,15 @@ class Monitor(Engine):
                 self.emit("message",text="请确认电脑时间后使用「已校时，复验」。")
                 return
         if cmd=="prefs" and self.wizard_active:raise ValueError("STALE_APPROVAL")
+        if cmd=="shield_warm":
+            if self.shield and self.shield.last["enabled"]:
+                self.shield.warm()
+                self.emit("message", text="已请求提前核验。请在概览查看 Claude 保护状态。")
+            return
         if cmd=="extra":
+            if self.shield and self.shield.task:
+                self.emit("message",text="请先完成上一项保护操作。")
+                return
             if not self.pin:raise ValueError("NO_BASELINE")
             if self.wizard_active or a.get("revision") not in (None,self.pin_version):raise ValueError("STALE_APPROVAL")
             cfg=copy.deepcopy(self.cfg)
@@ -500,6 +530,12 @@ class Monitor(Engine):
         if rep.get('flagged') or rep['status'] in ("OTHER_EXIT","SPLIT") or self.zone.startswith("与目标常用") or self.discrepancy:
             if colors["environment"]=="GREEN":colors["environment"]="YELLOW"
 
+        if self.shield:
+            invalid = (not self.realtime or self.closing.is_set() or self.wizard_active or
+                       self.watch.event.is_set() or self.invalidate.is_set() or self.clock_bad)
+            current = self.shield.tick(model, self.net, invalid=invalid)
+            claude_shield.present(model, current)
+
     def cycle(self):
         self.preview_done()
         super().cycle()
@@ -520,6 +556,8 @@ class Monitor(Engine):
                 reply.put(None)
                 continue
             try:
+                if self.shield and request['target']=="claude" and self.shield.last["enabled"]:
+                    self.shield.warm()
                 self.read_local(full=True)
                 frame=self.frame()
                 self.transition(frame)

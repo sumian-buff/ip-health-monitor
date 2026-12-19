@@ -152,7 +152,7 @@ def local_transition(db, local, pin, frame, at, epoch_change=False):
         if frame["guard"] == "CLOSED":
             if not any(r["subject"] == "CLAUDE_GUARD" for r in old):
                 incidents.auto_issue(db, local, pin, "GUARD_CLOSED", "RED", at, subject="CLAUDE_GUARD")
-        elif frame["guard"] == "REPORTED":
+        elif frame["guard"] == "REPORTED" or frame.get("friend_off"):
             for row in old:
                 if row["subject"] == "CLAUDE_GUARD":
                     incidents.automatic_close(db, row, at)

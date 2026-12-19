@@ -15,14 +15,15 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using Microsoft.Win32.SafeHandles;
-[assembly: AssemblyVersion("4.0.0.2")]
-[assembly: AssemblyFileVersion("4.0.0.2")]
+[assembly: AssemblyVersion("4.1.0.0")]
+[assembly: AssemblyFileVersion("4.1.0.0")]
 internal static class IPCheck {
     #pragma warning disable 0649
     internal class Result {
         public int pid,v,code;
         public string nonce,target,proxy,tag;
-        public bool wait,soft,acknowledged,terminal;
+        public bool wait,soft,acknowledged,terminal,shield;
+        public string[] covered;
         public string[] reasons,details;
     }
     #pragma warning restore 0649
@@ -97,6 +98,14 @@ internal static class IPCheck {
         }
         return true;
     }
+    static bool Covered(Result answer,string bin) {
+        if(!answer.shield)return true;
+        if(answer.covered==null||answer.covered.Length>3)return false;
+        using(var sha=System.Security.Cryptography.SHA256.Create()){
+            string id=BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(bin.ToUpperInvariant()))).Replace("-","").ToLowerInvariant();
+            return answer.covered.Contains(id);
+        }
+    }
     static string SelectTool(string target){
 #if FIXTURE
         var fixture=Path.Combine(App,"FixtureChild.exe");
@@ -146,7 +155,7 @@ internal static class IPCheck {
             using(var server=Process.GetProcessById(pid)){
                 if(server.SessionId!=Session||!Equal(server.MainModule.FileName,expected)||!Plain(expected))throw new InvalidDataException();
 #if !FIXTURE
-                if(FileVersionInfo.GetVersionInfo(expected).ProductVersion!="4.0.0-rc3")throw new InvalidDataException();
+                if(FileVersionInfo.GetVersionInfo(expected).ProductVersion!="4.1.0")throw new InvalidDataException();
 #endif
                 var started=server.StartTime;
                 string nonce=Guid.NewGuid().ToString("N");
@@ -258,6 +267,9 @@ internal static class IPCheck {
             try{r=Request(target,allow,Math.Min(815,remain));}
             catch{r=null;}
             if(r!=null&&!r.wait)break;
+            if(seconds<=0 && r!=null && r.shield && run && target=="claude" && r.wait){
+                seconds=12;cap=12000;
+            }
             if(seconds<=0)break;
             if(!waiting){Console.WriteLine("正在等待监测器和本轮核验…");waiting=true;}
             Thread.Sleep(Math.Max(0,Math.Min(650,cap-(int)sw.ElapsedMilliseconds)));
@@ -275,6 +287,7 @@ internal static class IPCheck {
             else {
                 try{bin=SelectTool(target);}catch{}
                 if(bin==null)conflict="没有找到可信的 "+target+" 原生程序。请核对官方安装方式。";
+                else if(!Covered(r,bin))conflict="当前原生程序路径未被 Claude 保护覆盖，未启动。";
             }
             if(conflict!=null)code=2;
         }
@@ -291,7 +304,7 @@ internal static class IPCheck {
         using(var pinned=new FileStream(bin,FileMode.Open,FileAccess.Read,FileShare.Read)){
             if(!Plain(bin)||!Equal(bin,SelectTool(target))||stop)return 2;
             Result last=Request(target,allow,800);
-            if(last.code!=0||last.tag!=r.tag||last.pid!=r.pid||!last.terminal||last.proxy!=r.proxy||
+            if(last.code!=0||last.tag!=r.tag||last.pid!=r.pid||!last.terminal||last.proxy!=r.proxy||last.shield!=r.shield||!Covered(last,bin)||
                CheckSettings(target,last.proxy)!=null||stop){
                 Print(2,"启动前状态有变化，已停止。");return 2;
             }

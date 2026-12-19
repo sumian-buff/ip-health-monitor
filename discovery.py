@@ -72,7 +72,7 @@ def candidates(guarded_mode=None):
         n=item["port"]
         if is_guard and n!=approved_port: continue
         protocols=["http"] if is_guard or n==system else ["http","socks5h"]
-        if len(protocols)>1 and (n in (1080,7891,10808) or item["label"]=="Shadowsocks"):
+        if len(protocols)>1 and (n in (1080,7891) or item["label"]=="Shadowsocks"):
             protocols.reverse()
         for proto in protocols:
             rows.append(dict(item,protocol=proto,url=f"{proto}://127.0.0.1:{n}",system=n==system,guarded=is_guard))
@@ -111,7 +111,7 @@ def general(url,digest,prior=None,full=False,lite=False):
             v6,iface=routes.details(table,routes.interface(adapter) if adapter else -1)
         else:v6,iface=prior.get("v6","UNKNOWN"),prior.get("iface","")
         result.update(route=identity,settings=identity,topology=top,owner_ok=True,
-                  listener="OK",listener_pid=item["pid"],owner=item["label"],tun=bool(tun_names),tun_alias=adapter,
+                  listener="OK",listener_pid=item["pid"],listener_start=item["start"],owner=item["label"],tun=bool(tun_names),tun_alias=adapter,
                   connected=connected,v6=v6,iface=iface,status="OK" if connected and table is not None else "UNKNOWN",
                   audit=audit.inspect_runtime(item["pid"],p,lite))
     except Exception:

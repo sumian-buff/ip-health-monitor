@@ -29,6 +29,14 @@ def choice(text,checked=False):
     w.setChecked(checked)
     return w
 
+def coverage(guard):
+    if not guard.get("count"):
+        return "覆盖范围待核实"
+    desktop = "已登记" if guard.get("desktop") else "未识别"
+    code = "已登记" if guard.get("cli") else "未识别"
+    return f"桌面端{desktop} · 原生 Code {code}"
+
+
 def location(key):
     return contract.COUNTRIES.get(key,"未确定")+"  "+key
 
@@ -44,6 +52,31 @@ class Options:
     def __init__(self,parent,layout,model):
         self.parent=parent
         x=model.get('cfg',{}).get('extras',{})
+        e=model.get("enhanced",{})
+        self.guard=e.get("shield",{})
+        self.legacy=e.get("guarded",False) and not self.guard.get("registered")
+        self.was_on=bool(self.guard.get("enabled"))
+        self.operation=None
+        self.protocol=model.get("cfg",{}).get("network",{}).get("proxy_url","").split(":")[0]
+        self.protect=choice("启用 Claude 网络保护",self.was_on)
+        self.protect.setObjectName("claudeProtection")
+        self.protect.clicked.connect(self.shield_choice)
+        layout.addWidget(self.protect)
+        self.summary=lab("","tiny",True)
+        self.summary.setContentsMargins(24,0,0,2)
+        layout.addWidget(self.summary)
+        self.set_scope(self.legacy,self.protocol)
+        if self.was_on and not isinstance(parent,Wizard):
+            if self.guard.get("hint"):layout.addWidget(lab(self.guard["hint"],"muted",True))
+            actions=row()
+            if self.guard.get("state") not in ("CONFLICT","WORKING","FOREIGN"):
+                self.repair=btn("修复或更新保护",self.shield_repair)
+                actions.addWidget(self.repair)
+                if self.guard.get("registered"):
+                    actions.addWidget(btn("提前核验 Claude",self.shield_warm))
+            actions.addStretch()
+            layout.addLayout(actions)
+        layout.addWidget(divider())
         self.rep=opt_label("每天查一次网络标记", "IPQuery 会看到代理公网 IP。每 24 小时最多尝试一次，无需密钥。",layout,x.get("reputation",False))
         self.helper=opt_label("登录时帮我启动代理","只代开你确认过的客户端，已有启动项时跳过。",layout,x.get('proxy_autostart',False))
         self.helper.clicked.connect(self.pick)
@@ -57,6 +90,66 @@ class Options:
         self.toggle()
         self.path.setToolTip("仅在你另行确认后更改。已打开的终端或 VS Code 需重开。")
         layout.addWidget(self.path)
+    def set_scope(self,legacy,protocol):
+        self.protocol=protocol
+        self.legacy=bool(legacy and not self.guard.get("registered"))
+        disabled=self.legacy or self.guard.get("state") in ("WORKING","FOREIGN")
+        self.protect.setEnabled(not disabled)
+        if self.legacy:
+            self.protect.setChecked(False)
+            self.operation=None
+            text="已接入独立守护。这里保留原保护，不重复安装。"
+        elif self.was_on:
+            text=self.guard.get("title","正在核对")+"。"+self.guard.get("action","")
+            if self.guard.get("count"):
+                text+=" "+coverage(self.guard)+"。"
+        else:
+            text="仅限已识别的 Windows 桌面端及原生 Claude Code。需管理员确认，使用期间经代理向 ipify 核对出口。"
+            if protocol=="socks5h":text="这条线路使用 SOCKS。要启用 Claude 保护，请改选代理的 HTTP 或混合端口。"
+        self.summary.setText(text)
+    def confirm_scope(self,action):
+        if action=="remove":
+            return confirmed(self.parent,"移除 Claude 网络保护？",
+                 "请先退出 Claude。保存并通过 Windows 管理员确认后，将移除本版服务和专用过滤规则。此后 Claude 可按系统设置自行联网。普通监测和已有独立守护保持原样。",
+                 "确认移除")
+        if self.legacy or self.protocol!="http":
+            self.parent.warn("请返回第一步选择 HTTP 或混合端口。普通监测可继续使用当前线路。")
+            return False
+        return confirmed(self.parent,"仅允许 Claude 使用已确认的代理？",
+            "请先退出 Claude。保存后需在 Windows 权限窗口点「是」。将安装自动启动的本机服务，按当前用户和已识别程序添加专用出站规则。\n\n"
+            "首次、提前核验及使用期间会经代理向 ipify 核对出口，使用中约 25 秒一次。出口变化或监测器退出后会撤回临时放行。不会代登录、改系统代理或关闭进程。\n\n"
+            "只允许连接本机 HTTP 代理端口。纯 TUN、其他本机端口和部分插件可能无法连接。浏览器、WSL、Node.js 和其他子工具不在保护范围。更新后请核对覆盖情况。\n\n"
+            "可在这里取消勾选并保存，按提示移除本版规则。",
+            "同意并在保存后应用")
+    def shield_choice(self,on):
+        if on==self.was_on:
+            self.operation=None
+            return
+        action="enable" if on else "remove"
+        if self.confirm_scope(action):
+            self.operation=action
+        else:
+            self.operation=None
+            self.protect.setChecked(self.was_on)
+    def shield_repair(self):
+        if self.confirm_scope("repair"):
+            self.operation="repair"
+            self.protect.setChecked(True)
+            self.parent.warn("已选择更新保护。请点「保存可选功能」应用。")
+    def shield_warm(self):
+        ui=self.parent.parentWidget()
+        if ui:
+            ui.engine.post("shield_warm")
+            self.parent.reject()
+            ui.open_main(0)
+    def before_binding(self):
+        if self.was_on and self.protect.isChecked() and not self.legacy:
+            if not self.confirm_scope("repair"):return False
+            self.operation="repair"
+        if self.protect.isChecked() and self.protocol!="http":
+            self.parent.warn("保护需要本机 HTTP 代理。请返回上一步选择，或取消本次保护选项。")
+            return False
+        return True
     def pick(self,on):
         self.selected=None
         if not on:return
@@ -92,6 +185,8 @@ class Options:
         self.path.setVisible(terminal or self.owned)
     def data(self):
         d=dict(terminal=self.terminal.isChecked(),reputation=self.rep.isChecked())
+        if self.operation and not self.legacy:
+            d.update(shield_confirm=True,shield_action=self.operation)
         if self.selected:d["launcher"]=self.selected
         elif not self.helper.isChecked():d["launcher"]=None
         if self.path_changed and (self.terminal.isChecked() or not self.path.isChecked()):
@@ -142,7 +237,7 @@ class Wizard(QDialog):
         self.items.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.items.setMinimumContentsLength(12)
         a.addWidget(self.items)
-        a.addWidget(lab("已检查本机正在监听的端口。只打开 TUN 也可以使用可核实的本地端口。","muted",True))
+        a.addWidget(lab("只开 TUN 也可以选本机端口。想用 Claude 保护，请选 HTTP（含混合端口）。","muted",True))
         self.more=btn("手动选择本地端口",self.manual,"link")
         a.addWidget(self.more)
         self.edit=QLineEdit()
@@ -220,6 +315,10 @@ class Wizard(QDialog):
         self.edit.hide()
         self.stage(0)
     def stage(self,n):
+        if n==2:
+            index=self.selected()
+            proto=self.offer['choices'][index]['protocol'] if index>=0 else ""
+            self.options.set_scope(self.offer["guarded"],proto)
         self.hide_address()
         self.warn("")
         self.mode.setText("Claude 守护已接入" if self.offer["guarded"] else "通用模式")
@@ -277,6 +376,7 @@ class Wizard(QDialog):
                 return
             self.stage(2)
         elif self.proof:
+            if not self.options.before_binding():return
             self.sent=True
             self.lock(True)
             self.warn("正在核实本机状态并保存…")
@@ -355,15 +455,17 @@ def summary(e):
 
 def features(m):
     x=m.get("cfg",{}).get("extras",{})
-    if not m.get("pin"):return "确认线路后可设置离线库、每日网络标记、代理代启动和终端。"
+    if not m.get("pin"):return "确认线路后可设置 Claude 保护、离线库、每日网络标记、代理代启动和终端。"
     state=lambda k:"已开启" if x.get(k) else "关闭"
     db=dict(builtin="内置",custom="自选",disabled="关闭").get(x.get("db_mode"),"待设置")
-    return f"国家库 {db}    ·    IPQuery {state('reputation')}    ·    代理代启动 {state('proxy_autostart')}    ·    终端 {state('terminal')}"
+    e=m.get("enhanced",{})
+    protection=e.get("shield",{}).get("title","已接入独立守护" if e.get("guarded") else "未启用")
+    return f"Claude 保护 · {protection}\n国家库 {db}    ·    IPQuery {state('reputation')}    ·    代理代启动 {state('proxy_autostart')}    ·    终端 {state('terminal')}"
 
 def settings(ui):
     if not ui.model.get("pin"):return
     m=ui.model
-    d=dialogs.Panel(ui,"增强检查与终端","只有点保存才会应用。代理和终端均不会自动代你登录。",532)
+    d=dialogs.Panel(ui,"Claude 保护与可选功能","勾选后请点保存。只有变更网络保护才会请求管理员权限。",532)
     opts=Options(d,d.body,m)
     d.body.addWidget(divider())
     r=row()
@@ -420,6 +522,9 @@ def diagnostics(m):
         text.append(s['source']+" 本次 "+sf.short_time(s['captured'],True)+" "+location(s['country']))
     text+=["时间为本机显示时间。","离线库 "+e["offline"]["status"]+" "+e["offline"].get("date",""),
            "IPv6 候选 "+m["x"]["v6"]+" · 仅路由提示","静态分流 "+", ".join(k+" "+v["code"] for k,v in e["audit"]["items"].items())]
+    guard=e.get("shield",{})
+    if guard.get("enabled"):
+        text.append("Claude 保护 "+guard["title"]+" · "+coverage(guard))
     return "\n".join(text)
 
 def external(parent,domain,url):

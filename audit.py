@@ -171,7 +171,7 @@ def classify(config,engine,inbound=None,lite=False):
         result[key]={"code":state,"rule":idx}
     split=bool(ref[0][2] and ref[1][2] and ref[0][2]!=ref[1][2])
     blocked=[]
-    for host in (*public,"api.ipquery.io","api6.ipify.org"):
+    for host in (*public,"api.ipquery.io","api6.ipify.org","api.ipify.org","api64.ipify.org"):
         kind,_,tag=route_for(config,host,engine,"IPHealthMonitor.exe",inbound)
         if kind in HARD or split or actual and tag and tag!=actual:
             blocked.append(host)

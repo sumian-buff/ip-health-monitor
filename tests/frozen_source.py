@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib, importlib.abc,importlib.util,sys,json
 from pathlib import Path
 
-MODULES=set("advice audit contract discovery dialogs engine enrichment explain gate guard incidents integration judgement lamp ledger limits localcheck localdata monitor onboarding pages pathlinks presentation repository routes sources style surface ui4 upgrade window".split())
+MODULES=set("advice audit claude_shield shield_bridge contract discovery dialogs engine enrichment explain gate guard incidents integration judgement lamp ledger limits localcheck localdata monitor onboarding pages pathlinks presentation repository routes sources style surface ui4 upgrade window".split())
 
 def fingerprint(path):
     with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()

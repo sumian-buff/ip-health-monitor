@@ -88,6 +88,8 @@ def stale_model(current, force=False):
     stalled = force or t - current["timestamp"] > 3
     g = stalled or (current["colors"]["guard"] == "GREEN" and t >= current["guard_expires"])
     expired = stalled or any(r["expires"] and r["expires"] <= t for r in current["series"][:2])
+    if expired and current.get("enhanced",{}).get("shield",{}).get("enabled"):
+        g = True
     if not g and not expired:
         return current
     m = dict(current)
@@ -95,6 +97,9 @@ def stale_model(current, force=False):
     d = m["colors"] = dict(current["colors"])
     if g and d["guard"] == "GREEN":
         d["guard"] = "GRAY"
+        if m.get("enhanced",{}).get("shield",{}).get("enabled"):
+            from claude_shield import view
+            m["enhanced"] = dict(m["enhanced"],shield=view("CHECK",enabled=True,registered=True))
     if expired and d["route"] == "GREEN":
         d["route"] = "GRAY"
     if d["tray"] == "GREEN":
@@ -403,6 +408,18 @@ class Window(QMainWindow):
     def message(self, topic, a):
         if topic == "message":
             self.toast(a["text"])
+        elif topic == "shield_result":
+            self.toast(a["text"])
+            if not self.testing:
+                if a["ok"]:
+                    self.tray.showMessage("Claude 网络保护",a["text"],QSystemTrayIcon.MessageIcon.Information,8000)
+                else:
+                    d=dialogs.Panel(self,"Claude 保护未能完成",w=470)
+                    d.body.addWidget(lab(a["text"],"",True))
+                    d.body.addWidget(lab("可在「设置 → 管理可选功能」重试。看到保护状态确认前，请先不要使用 Claude。","muted",True))
+                    d.actions("知道了",back=None)
+                    d.fit()
+                    d.exec()
         elif topic == "notice" and not self.testing:
             self.tray.showMessage(a["title"], a["body"], QSystemTrayIcon.MessageIcon.Information, 8000)
         elif topic in {"wizard","tested","wizard_ip","wizard_saved","wizard_error"}:

@@ -327,3 +327,27 @@ def test_V26_win32_registration_and_broadcast(tmp_path,monkeypatch):
     with pytest.raises(ValueError,match="PATH_CHANGED"):
         pathlinks.UserPath().put((value,state[1]),"X")
     assert len(calls)==4
+
+
+def test_V41_actual_client_rechecks_exact_protected_binary(desk,client):
+    import hashlib,claude_shield as cs
+    e,send=desk
+    saved=e.m
+    try:
+        e.m=copy.deepcopy(saved)
+        e.m["issues"]=[]
+        e.m["enhanced"]["audit"]["items"]["CLAUDE_CODE"]["code"]="PROXY"
+        executable=client.parent.parent/"FixtureChild.exe"
+        key=hashlib.sha256(str(executable).upper().encode("utf-8")).hexdigest()
+        value=cs.view("OPEN",enabled=True,registered=True,expires=time.monotonic()+60,
+                      count=2,desktop=1,open=True,cli=["f"*64])
+        cs.present(e.m,value)
+        rc,out,_=send("run claude --allow-warn")
+        assert rc==2 and "ONLY_FIXTURE" not in out and "未被" in out
+        e.m["enhanced"]["shield"]["cli"]=[key]
+        rc,out,_=send("run claude --allow-warn")
+        assert rc==37 and "ONLY_FIXTURE" in out
+        e.m["enhanced"]["shield"]["expires"]=0
+        rc,out,_=send("run claude --allow-warn")
+        assert rc==2 and "ONLY_FIXTURE" not in out
+    finally:e.m=saved

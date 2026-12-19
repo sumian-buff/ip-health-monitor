@@ -27,7 +27,7 @@ import localdata as ld
 import repository as repo
 import upgrade
 
-V3, V4 = "3.2.0", ld.VERSION
+V3, V4 = "3.2.0", "4.0.0-rc3"  # Historical 3.2 → RC3 tool only. Never consume a 4.1 package.
 HASHES = {
     V3: "13aea0a132c6c9845b67ea4019ac537b8f09cd6e2fbffc2b1ed7aebe83abafee",
     V4: "0a16f215fa7ada106e55f1ba0e1753c490164b4c9362ea4ce1d2152284f672db",

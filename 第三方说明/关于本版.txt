@@ -1,4 +1,4 @@
-﻿IP 健康监测 4.0.0-rc3
+﻿IP 健康监测 4.1.0
 本版的附加组件、来源与数据库归属见 THIRD-PARTY.txt，基础组件见 说明.txt。
 IP Geolocation by DB-IP  https://db-ip.com
 DB-IP IP to Country Lite · 2026 年 12 月版。数据解压后未经修改，按 CC BY 4.0 使用。

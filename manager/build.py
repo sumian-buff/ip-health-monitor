@@ -39,6 +39,9 @@ def build(dist, *, fixture=False):
     compiler = (
         Path(os.environ["SystemRoot"]) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
     )
+    prior = root.parent / "发行参考清单-勿用于不同构建.json"
+    if hashlib.sha256(prior.read_bytes()).hexdigest() != "0a16f215fa7ada106e55f1ba0e1753c490164b4c9362ea4ce1d2152284f672db":
+        raise SystemExit("RC3 migration manifest mismatch")
     args = [
         str(compiler),
         "/nologo",
@@ -47,6 +50,7 @@ def build(dist, *, fixture=False):
         "/optimize+",
         "/win32icon:" + str(root.parent / "iphealth.ico"),
         "/resource:" + str(metadata) + ",IPHealth.filelist",
+        "/resource:" + str(prior) + ",IPHealth.rc3",
         "/reference:System.Web.Extensions.dll",
         "/reference:System.Security.dll",
         "/reference:System.Windows.Forms.dll",
@@ -64,7 +68,7 @@ def build(dist, *, fixture=False):
         )
     else:
         args.extend(["/target:winexe", "/out:" + str(dist / "安装管理.exe")])
-    args.append(str(root / "InstallManager.cs"))
+    args.extend([str(root / "InstallManager.cs"),str(root / "Maintenance.cs")])
     subprocess.run(args, check=True)
     print("Manager built for", len(checks), "files")
 

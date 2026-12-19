@@ -108,6 +108,8 @@ def test_dual_no_login_hosts():
         "https://ipinfo.io/json",
         "https://api.ipinfo.io/lite/me",
         "https://api6.ipify.org?format=json",
+        "https://api.ipify.org?format=json",
+        "https://api64.ipify.org?format=json",
     }
     assert sources.targets(ld.read_json(ld.ASSET / "config.json")) == ["CLOUDFLARE", "IPINFO_PUBLIC"]
 
@@ -147,3 +149,16 @@ def test_ipv6():
     for v in ("fe80::1111", "::1", "fc00::1", "2001:db8::1", ADDR):
         r, _ = mocked("PROXY_V6", lambda _: httpx.Response(200, json={"ip": v}))
         assert r["kind"] == "FORMAT"
+
+
+@pytest.mark.parametrize("code,h,expected",[
+    (200,{},"OK"),(200,{"Age":"3"},"FORMAT"),(200,{"CF-Cache-Status":"HIT"},"FORMAT"),
+    (302,{"Location":"https://invalid.example"},"UNEXPECTED_REDIRECT"),(429,{"Retry-After":"600"},"HTTP_429")])
+def test_V41_ipify_scope_and_response_control(code,h,expected):
+    def answer(req):
+        assert req.headers["Cache-Control"]=="no-cache, no-store"
+        return httpx.Response(code,headers=h,json={"ip":ADDR})
+    result,calls=mocked("SHIELD4",answer)
+    assert calls==["SHIELD4"] and result["kind"]==expected
+    assert ADDR not in str(result) and "seen_ip" not in result
+    if code==429:assert result["server"] is not None

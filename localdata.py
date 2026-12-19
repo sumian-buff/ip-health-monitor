@@ -37,7 +37,7 @@ USERSET = folder(shellcon.CSIDL_PROFILE) / ".claude" / "settings.json"
 START = folder(shellcon.CSIDL_STARTUP) / "IP 健康监测.lnk"
 MENU = folder(shellcon.CSIDL_PROGRAMS) / "IP 健康监测.lnk"
 TITLE = "IP 健康监测"
-VERSION = "4.0.0-rc3"
+VERSION = "4.1.0"
 OWNED = "IPHealthMonitor.31.CurrentUser"
 MAXFILE = 1024 * 1024
 
