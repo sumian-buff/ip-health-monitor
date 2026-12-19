@@ -1,0 +1,663 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ip-health:windows:4:config",
+  "title": "IP 健康监测 4.0",
+  "description": "user approved route and sign-in preferences",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile",
+    "startup",
+    "network",
+    "guard",
+    "sources",
+    "ipv6",
+    "reviews",
+    "manual_sites",
+    "privacy",
+    "optional",
+    "extras"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 4
+    },
+    "profile": {
+      "enum": [
+        "setup",
+        "general",
+        "guarded",
+        "observe"
+      ]
+    },
+    "startup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user_sign_in",
+        "minimize_to_tray",
+        "close_to_tray",
+        "mini_window"
+      ],
+      "properties": {
+        "user_sign_in": {
+          "type": "boolean"
+        },
+        "minimize_to_tray": {
+          "type": "boolean"
+        },
+        "close_to_tray": {
+          "type": "boolean"
+        },
+        "mini_window": {
+          "type": "boolean"
+        }
+      }
+    },
+    "network": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proxy_url",
+        "tun_alias",
+        "country",
+        "expected_asn",
+        "pin_source",
+        "allow_direct",
+        "follow_proxy_changes"
+      ],
+      "properties": {
+        "proxy_url": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(?:http|socks5h)://127[.]0[.]0[.]1:([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$"
+            },
+            {
+              "const": ""
+            }
+          ]
+        },
+        "tun_alias": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "country": {
+          "enum": [
+            "AD",
+            "AE",
+            "AF",
+            "AG",
+            "AI",
+            "AL",
+            "AM",
+            "AO",
+            "AQ",
+            "AR",
+            "AS",
+            "AT",
+            "AU",
+            "AW",
+            "AX",
+            "AZ",
+            "BA",
+            "BB",
+            "BD",
+            "BE",
+            "BF",
+            "BG",
+            "BH",
+            "BI",
+            "BJ",
+            "BL",
+            "BM",
+            "BN",
+            "BO",
+            "BQ",
+            "BR",
+            "BS",
+            "BT",
+            "BV",
+            "BW",
+            "BY",
+            "BZ",
+            "CA",
+            "CC",
+            "CD",
+            "CF",
+            "CG",
+            "CH",
+            "CI",
+            "CK",
+            "CL",
+            "CM",
+            "CN",
+            "CO",
+            "CR",
+            "CU",
+            "CV",
+            "CW",
+            "CX",
+            "CY",
+            "CZ",
+            "DE",
+            "DJ",
+            "DK",
+            "DM",
+            "DO",
+            "DZ",
+            "EC",
+            "EE",
+            "EG",
+            "EH",
+            "ER",
+            "ES",
+            "ET",
+            "FI",
+            "FJ",
+            "FK",
+            "FM",
+            "FO",
+            "FR",
+            "GA",
+            "GB",
+            "GD",
+            "GE",
+            "GF",
+            "GG",
+            "GH",
+            "GI",
+            "GL",
+            "GM",
+            "GN",
+            "GP",
+            "GQ",
+            "GR",
+            "GS",
+            "GT",
+            "GU",
+            "GW",
+            "GY",
+            "HK",
+            "HM",
+            "HN",
+            "HR",
+            "HT",
+            "HU",
+            "ID",
+            "IE",
+            "IL",
+            "IM",
+            "IN",
+            "IO",
+            "IQ",
+            "IR",
+            "IS",
+            "IT",
+            "JE",
+            "JM",
+            "JO",
+            "JP",
+            "KE",
+            "KG",
+            "KH",
+            "KI",
+            "KM",
+            "KN",
+            "KP",
+            "KR",
+            "KW",
+            "KY",
+            "KZ",
+            "LA",
+            "LB",
+            "LC",
+            "LI",
+            "LK",
+            "LR",
+            "LS",
+            "LT",
+            "LU",
+            "LV",
+            "LY",
+            "MA",
+            "MC",
+            "MD",
+            "ME",
+            "MF",
+            "MG",
+            "MH",
+            "MK",
+            "ML",
+            "MM",
+            "MN",
+            "MO",
+            "MP",
+            "MQ",
+            "MR",
+            "MS",
+            "MT",
+            "MU",
+            "MV",
+            "MW",
+            "MX",
+            "MY",
+            "MZ",
+            "NA",
+            "NC",
+            "NE",
+            "NF",
+            "NG",
+            "NI",
+            "NL",
+            "NO",
+            "NP",
+            "NR",
+            "NU",
+            "NZ",
+            "OM",
+            "PA",
+            "PE",
+            "PF",
+            "PG",
+            "PH",
+            "PK",
+            "PL",
+            "PM",
+            "PN",
+            "PR",
+            "PS",
+            "PT",
+            "PW",
+            "PY",
+            "QA",
+            "RE",
+            "RO",
+            "RS",
+            "RU",
+            "RW",
+            "SA",
+            "SB",
+            "SC",
+            "SD",
+            "SE",
+            "SG",
+            "SH",
+            "SI",
+            "SJ",
+            "SK",
+            "SL",
+            "SM",
+            "SN",
+            "SO",
+            "SR",
+            "SS",
+            "ST",
+            "SV",
+            "SX",
+            "SY",
+            "SZ",
+            "TC",
+            "TD",
+            "TF",
+            "TG",
+            "TH",
+            "TJ",
+            "TK",
+            "TL",
+            "TM",
+            "TN",
+            "TO",
+            "TR",
+            "TT",
+            "TV",
+            "TW",
+            "TZ",
+            "UA",
+            "UG",
+            "UM",
+            "US",
+            "UY",
+            "UZ",
+            "VA",
+            "VC",
+            "VE",
+            "VG",
+            "VI",
+            "VN",
+            "VU",
+            "WF",
+            "WS",
+            "YE",
+            "YT",
+            "ZA",
+            "ZM",
+            "ZW",
+            ""
+          ]
+        },
+        "expected_asn": {
+          "anyOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          ]
+        },
+        "pin_source": {
+          "enum": [
+            "unbound",
+            "guard_confirmed",
+            "pair_confirmed"
+          ]
+        },
+        "allow_direct": {
+          "const": false
+        },
+        "follow_proxy_changes": {
+          "const": false
+        }
+      }
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "integration",
+        "poll_ms"
+      ],
+      "properties": {
+        "integration": {
+          "const": "read_only"
+        },
+        "poll_ms": {
+          "enum": [
+            500,
+            1000
+          ]
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloudflare",
+        "ipinfo_plan",
+        "ipinfo_url",
+        "credential_ref",
+        "geo_interval_min",
+        "geo_ttl_min",
+        "manual_min_s",
+        "timeout_s",
+        "confirm_recovery_min_s",
+        "pause_after_failures",
+        "check_warp_gateway"
+      ],
+      "properties": {
+        "cloudflare": {
+          "const": "https://www.cloudflare.com/cdn-cgi/trace"
+        },
+        "ipinfo_plan": {
+          "enum": [
+            "public",
+            "lite"
+          ]
+        },
+        "ipinfo_url": {
+          "enum": [
+            "https://ipinfo.io/json",
+            "https://api.ipinfo.io/lite/me"
+          ]
+        },
+        "credential_ref": {
+          "enum": [
+            null,
+            "dpapi:ipinfo-lite"
+          ]
+        },
+        "geo_interval_min": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 60
+        },
+        "geo_ttl_min": {
+          "type": "integer",
+          "minimum": 40,
+          "maximum": 90
+        },
+        "manual_min_s": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 1800
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 10
+        },
+        "confirm_recovery_min_s": {
+          "type": "integer",
+          "minimum": 300,
+          "maximum": 1800
+        },
+        "pause_after_failures": {
+          "const": 2
+        },
+        "check_warp_gateway": {
+          "const": true
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "ipinfo_plan": {
+              "const": "public"
+            },
+            "ipinfo_url": {
+              "const": "https://ipinfo.io/json"
+            },
+            "credential_ref": {
+              "const": null
+            }
+          }
+        },
+        {
+          "properties": {
+            "ipinfo_plan": {
+              "const": "lite"
+            },
+            "ipinfo_url": {
+              "const": "https://api.ipinfo.io/lite/me"
+            },
+            "credential_ref": {
+              "const": "dpapi:ipinfo-lite"
+            }
+          }
+        }
+      ]
+    },
+    "ipv6": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local_route_audit",
+        "proxy_observation"
+      ],
+      "properties": {
+        "local_route_audit": {
+          "const": true
+        },
+        "proxy_observation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "reviews": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spur_days",
+        "google_days",
+        "muse_days",
+        "session_days"
+      ],
+      "properties": {
+        "spur_days": {
+          "enum": [
+            0,
+            7,
+            14,
+            30
+          ]
+        },
+        "google_days": {
+          "enum": [
+            0,
+            7,
+            14,
+            30
+          ]
+        },
+        "muse_days": {
+          "enum": [
+            0,
+            7,
+            14,
+            30
+          ]
+        },
+        "session_days": {
+          "enum": [
+            0,
+            7,
+            14,
+            30
+          ]
+        }
+      }
+    },
+    "manual_sites": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "days"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^local_[a-f0-9]{16}$"
+          },
+          "label": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9一-鿿][a-zA-Z0-9一-鿿 _-]{0,31}$"
+          },
+          "days": {
+            "enum": [
+              0,
+              7,
+              14,
+              30
+            ]
+          }
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retention_days",
+        "ip_storage",
+        "export_default",
+        "send_diagnostics"
+      ],
+      "properties": {
+        "retention_days": {
+          "const": 90
+        },
+        "ip_storage": {
+          "const": "dpapi_current_user"
+        },
+        "export_default": {
+          "const": "masked"
+        },
+        "send_diagnostics": {
+          "const": false
+        }
+      }
+    },
+    "optional": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "google_http",
+        "youtube_html",
+        "geolite2",
+        "split_probe",
+        "launcher"
+      ],
+      "properties": {
+        "google_http": {
+          "const": false
+        },
+        "youtube_html": {
+          "const": false
+        },
+        "geolite2": {
+          "const": false
+        },
+        "split_probe": {
+          "const": false
+        },
+        "launcher": {
+          "const": false
+        }
+      }
+    },
+    "extras": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reputation",
+        "terminal",
+        "protection",
+        "db_mode",
+        "proxy_autostart"
+      ],
+      "properties": {
+        "reputation": {
+          "type": "boolean"
+        },
+        "terminal": {
+          "type": "boolean"
+        },
+        "protection": {
+          "type": "boolean"
+        },
+        "db_mode": {
+          "enum": [
+            "builtin",
+            "custom",
+            "disabled"
+          ]
+        },
+        "proxy_autostart": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

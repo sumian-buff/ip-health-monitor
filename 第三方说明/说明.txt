@@ -1,0 +1,50 @@
+﻿IP 健康监测 · 第三方组件说明
+
+此目录保留构建环境发行包随附的许可与版权声明。构建、测试清单含部分不会进入客户端的工具。
+Python 3.11.9 x64    https://www.python.org/downloads/release/python-3119/
+Qt for Python、PySide6 Essentials、Shiboken6 与 Qt 6.11.3 动态库采用可替换的目录方式分发。
+本项目使用开源发行版，保留 LGPLv3 与 GPLv3 许可文本。未修改 Qt 和 PySide 库。
+库的源代码、许可和构建信息可在下列上游位置取得。
+
+https://download.qt.io/official_releases/qt/6.11/6.11.3/submodules/
+https://code.qt.io/cgit/pyside/pyside-setup.git/?h=v6.11.3
+https://doc.qt.io/qtforpython-6/licenses.html
+https://doc.qt.io/qt-6/licensing.html
+https://github.com/openssl/openssl
+https://www.sqlite.org/copyright.html
+https://www.python.org/psf/license/
+
+Windows 运行库归其原权利人所有。IP 健康监测未与所涉及的网络服务或平台建立官方合作。
+程序不限制为了调试用户修改的 LGPL 库而进行的替换或逆向工程。
+若需要替换依赖，请在单独的可运行目录操作，使用源码包内的构建脚本可重新生成客户端。
+文件完整性核对工具只用于比对本次交付副本，运行应用无需通过核对工具。
+
+构建与测试环境
+altgraph  0.17.5    https://pypi.org/project/altgraph/0.17.5/
+anyio  4.16.0    https://pypi.org/project/anyio/4.16.0/
+attrs  26.1.0    https://pypi.org/project/attrs/26.1.0/
+certifi  2026.11.20    https://pypi.org/project/certifi/2026.11.20/
+colorama  0.4.6    https://pypi.org/project/colorama/0.4.6/
+h11  0.16.0    https://pypi.org/project/h11/0.16.0/
+httpcore  1.0.9    https://pypi.org/project/httpcore/1.0.9/
+httpx  0.28.1    https://pypi.org/project/httpx/0.28.1/
+idna  3.22    https://pypi.org/project/idna/3.22/
+iniconfig  2.3.1    https://pypi.org/project/iniconfig/2.3.1/
+jsonschema  4.25.1    https://pypi.org/project/jsonschema/4.25.1/
+jsonschema-specifications  2025.9.1    https://pypi.org/project/jsonschema-specifications/2025.9.1/
+packaging  26.4    https://pypi.org/project/packaging/26.4/
+pefile  2024.8.26    https://pypi.org/project/pefile/2024.8.26/
+pluggy  1.7.0    https://pypi.org/project/pluggy/1.7.0/
+psutil  7.2.2    https://pypi.org/project/psutil/7.2.2/
+Pygments  2.21.0    https://pypi.org/project/Pygments/2.21.0/
+pyinstaller  6.22.3    https://pypi.org/project/pyinstaller/6.22.3/
+pyinstaller-hooks-contrib  2026.11    https://pypi.org/project/pyinstaller-hooks-contrib/2026.11/
+PySide6_Essentials  6.11.3    https://pypi.org/project/PySide6_Essentials/6.11.3/
+pytest  8.4.2    https://pypi.org/project/pytest/8.4.2/
+pywin32  312    https://pypi.org/project/pywin32/312/
+pywin32-ctypes  0.2.3    https://pypi.org/project/pywin32-ctypes/0.2.3/
+referencing  0.37.0    https://pypi.org/project/referencing/0.37.0/
+rpds-py  2026.9.1    https://pypi.org/project/rpds-py/2026.9.1/
+shiboken6  6.11.3    https://pypi.org/project/shiboken6/6.11.3/
+socksio  1.0.0    https://pypi.org/project/socksio/1.0.0/
+typing_extensions  4.16.0    https://pypi.org/project/typing_extensions/4.16.0/

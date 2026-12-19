@@ -1,0 +1,6 @@
+# Preserve the release source files, including existing script line endings.
+* -text
+*.mmdb binary
+*.ico binary
+*.png binary
+*.mo binary

@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="x-dns-prefetch-control" content="off"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>IP 健康监测 · 看灯与排错</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f6;--fg:#152d3c;--soft:#4d6776;--paper:white;--rule:#dce6e7;--teal:#006653;--tint:#def2e9;--red:#ac3327;--yellow:#9a5600}
+@media(prefers-color-scheme:dark){:root{--bg:#10191f;--paper:#182731;--fg:#eaf1f5;--soft:#b3c5cf;--rule:#334854;--teal:#7be0bf;--tint:#153c36;--red:#ff998e;--yellow:#ffce75}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.8 "Microsoft YaHei UI",sans-serif}main{max-width:980px;margin:0 auto;padding:40px 24px 70px}h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,5vw,44px);letter-spacing:-1px;line-height:1.4;margin:.28em 0}h2{font-size:22px;line-height:1.5;margin-bottom:14px}h3{font-size:17px;margin:16px 0 5px}header p,small,footer{color:var(--soft)}header b,summary,em,a{color:var(--teal)}nav{display:flex;gap:8px 15px;flex-wrap:wrap;padding:18px 0}a{text-underline-offset:4px;overflow-wrap:anywhere}section{background:var(--paper);padding:24px 28px;border:1px solid var(--rule);border-radius:18px;margin-bottom:16px}article{padding:14px 0;border-top:1px solid var(--rule);display:grid;grid-template-columns:135px 1fr;gap:12px}article span{font-weight:650}article p{color:var(--soft)}.ok{color:var(--teal)}.hold{color:var(--red)}.check{color:var(--yellow)}.off{color:var(--soft)}.note{background:var(--tint);color:var(--teal);border-radius:12px;margin-top:15px;padding:12px 16px}summary{cursor:pointer;font-weight:bold;padding:12px 0}details+details{border-top:1px solid var(--rule)}details p{margin:0 0 15px}b,strong{font-weight:650}code,kbd{background:var(--bg);padding:3px 6px;border-radius:5px;font:95% Consolas,monospace;overflow-wrap:anywhere}ul,ol{padding-left:1.4em}li{margin:6px 0}footer{font-size:14px;padding:8px}em{font-size:14px;letter-spacing:.05em;display:block;font-style:normal;margin-bottom:4px}td,th{padding:10px 14px 10px 0;text-align:left;vertical-align:top;border-top:1px solid var(--rule);overflow-wrap:anywhere}table{border-collapse:collapse;width:100%;table-layout:fixed}th:first-child{width:34%}tr:last-child td{padding-bottom:0}
+@media(max-width:570px){main{padding:22px 12px}section{padding:18px}article{grid-template-columns:1fr;gap:3px}td{font-size:14px}}
+@media print{body{background:white;color:#132b37;font-size:11pt}section{break-inside:avoid}nav{display:none}main{padding:0}details:not([open])>*{display:block}}
+</style>
+<main><header><b>IP 健康监测　 /　 Windows 4.0 候选版</b><h1>先看灯，再决定下一步</h1>
+<p>桌面灯在登录 Windows 后显示。单击看原因，按住拖动，右键可切换为纯灯。红黄灯会展开文字。没有看到灯时，请先从开始菜单打开程序，用 <kbd>Ctrl + M</kbd> 找回。</p></header>
+<nav><a href="#light">看灯</a><a href="#fix">怎么恢复</a><a href="#record">网站异常</a><a href="#start">首次设置</a><a href="#checks">自动检查</a><a href="#term">使用终端</a><a href="#data">数据与移除</a></nav>
+<section id="light"><em>01　/　日常使用</em><h2>平时不用每天手动检查</h2>
+<article><span class="ok">✓　绿灯</span><p>当前固定出口和两家公开地区结果符合预期，所需本机条件通过。照常使用你确认过的线路。想看某个工具时，另查「增强检查」里的分流。</p></article>
+<article><span class="check">!　黄灯</span><p>先单击灯。只有一个来源显示别国时，请暂缓敏感登录，等自动复查。只有一个站点异常时，先暂停该站。看到「恢复中 1 / 2」通常不用操作。</p></article>
+<article><span class="hold">×　红灯</span><p>先看影响范围。出口变了、两家都偏离预期、证书异常时，先暂停依赖这条线路的操作。若写明 Claude 守护或具体站点，仅按说明处理受影响的部分。</p></article>
+<article><span class="off">…　灰灯 / 没灯</span><p>此刻还没有可用结论。刚开机、切网、唤醒、等冷却或程序退出时不要依赖上一次绿灯。等待代理与本轮核验就绪，或打开主窗口。</p></article>
+<div class="note">能核实的是监测器从所选代理看到的公网地址。网站可能按账号、浏览器、实际出口和私有地区库独立判断。即使主灯绿色，仍可能有未核实的分流、IPv6 或网络标记。</div></section>
+<section id="fix"><em>02　/　点开对应情况</em><h2>黄灯或红灯，怎么恢复</h2>
+<details open><summary>恢复中 1 / 2，按钮点了没反应</summary><p>保持原线路，等卡片上的最早复查时间。两轮都合格、相隔至少 5 分钟才能解除原线路事件。切换网络或再次异常要重新计数。限流或来源暂停可能让等待更长。反复点「立即核验」不会提早发包。</p></details>
+<details><summary>一个来源改成俄罗斯，或同一个地址被改判</summary><p>先看「变化记录」，核对是否仍是同一地址别名、线路和来源。固定地址不变而一家偏离是黄灯，两家都偏离是红灯。进入「概览 → 增强检查 → 复制脱敏说明」，先预览，再决定是否自己反馈给来源。两家都正常但只有 Muse 异常时，记录 Muse 即可。</p></details>
+<details><summary>出口有变化，国家还是原来的</summary><p>先换回原节点并确认本地端口。掩码相同也可能是不同完整地址。不要为了变绿直接接受新地址。确实长期换线时再使用「设置 → 长期换线」。旧记录会归档。守护模式下还需符合既有守护的批准范围。</p></details>
+<details><summary>开机一直灰灯，或提示代理不匹配</summary><p>先打开平时的代理，检查原节点、本地监听端口和客户端。只有 TUN 时，只要有可验证的本机 HTTP 或 SOCKS5h 监听，通用模式就可以走完向导。未经识别的客户端、端口占用或只有 TUN 没有可用监听时，请选「仅在本机查看」。监测器不会退回直连。</p></details>
+<details><summary>时间偏慢、偏快，或显示已校时待复验</summary><p>打开「日期和时间」，核对实际日期和自动校时结果。时区与时钟是两件事，旅行或异地工作不需要为了此提示改时区。已确认时间正确后，单击灯，选「已校时，复验」。两家响应时间只是估算，超过 ±30 秒会提示。程序不会修改系统时间或发起 NTP 查询。</p></details>
+<details><summary>来源超时、限流、证书错误或安全暂停</summary><p>短暂网络错误会自动复查，连续临时失败后按 15、30、60 分钟退避，之后至多每小时一次。第一次限流按服务器要求等待。反复限流、证书、挑战、重定向及其他安全暂停需查看对应来源「详情」，排除原因后才可复验。绝不要绕开证书验证。其他来源独立执行。</p></details>
+<details><summary>Claude 守护暂停</summary><p>先暂停使用受影响的 Claude 客户端。查看「本机详情」里的守护、代理、TUN 和最近探测，等待现有守护恢复。程序只读取报告，未接管防火墙。通用模式中显示「未接入」是正常的。</p></details>
+<details><summary>分流未核实、IPv6 有候选旁路或网络标记</summary><p>在「增强检查」核对受影响目标。规则明确直连、拒绝或指向其他出口时先暂停该目标。未知规则代表无法静态确认，实际出站由代理控制。只对照列出域名的 HTTPS（TCP 443）规则，不代表登录跳转、UDP 或所有软件。两家核验明确走不同线路时会暂停。可选查询明确走其他线路时会单独停发。IPv6 候选只说明存在可用路径，可按「看检查步骤」检查代理接管范围。机房、VPN 等属性不等于账号受限。</p></details></section>
+<section id="record"><em>03　/　只记录亲眼见到的事</em><h2>比如 Muse 突然显示俄罗斯</h2>
+<ol><li>在「概览」点「遇到异常了」，选 <b>Muse</b>。</li><li>点「显示俄罗斯」即保存。没有同站同时的出口证据就保留「出口未核实」。验证码、普通 403、语言变化或超时用「需要验证 / 打不开」或「看不出来」。</li></ol>
+<p>「人工复核」里可添加站点、补充正常记录。选择具体未结事件，点「结案」并选择已复核正常、实际为另一出口或确认误报。「已读」只读消息，保留异常。无需特意登录或重复尝试。</p>
+<h3>只有需要时才用深度复核</h3><p>点「人工复核 → 深度复核」。WebRTC 检查可能联系额外服务器，Spur 看到的是浏览器线路。自行确认后再开页面。Google 地区请自行看普通页面的来源提示。不会自动访问支付、认证、AI 或这些检查网页。</p></section>
+<section id="start"><em>04　/　给第一次使用的朋友</em><h2>三步设置，后面交给程序</h2>
+<ol><li>完整解压 Windows x64 包，双击「安装管理.exe」，选「安装并打开」。先开常用代理，选客户端和端口，阅读后点「同意并检查这条线」。</li><li>确认显示的国家和固定地址是原本打算长期使用的。按住可短暂查看完整地址。符合才点「是，记住这条线」。不确定可返回或取消。</li><li>保留「登录后自动检查」「显示桌面灯」，点「保存并开始」。其他功能均可不选。登录后灰灯起步，等新的证据。</li></ol>
+<p>只在本机查看时没有外部查询。选择联网仅观察时，会经所选代理查询当前地址，不会给出固定出口通过结论。向导预览仅保留 5 分钟，网络变化或取消后必须重新核对。检查尝试仍计入额度。</p>
+<div class="note">3.2.0 用户保留原绑定、守护、提醒、登录启动、历史和来源选择。新加的 IPQuery、代启动、终端与 PATH 默认关闭。短暂失败允许按新规则自动复查，原有的人工或安全暂停仍需本人确认。</div></section>
+<section id="checks"><em>05　/　程序用了哪些证据</em><h2>自动检查清单</h2>
+<table><tr><th>项目</th><th>检查范围与频率</th></tr>
+<tr><td>Cloudflare 和 IPinfo</td><td>经确认的本地代理串行 HTTPS 查询。比对完整地址、国家及可用的网络编号、时间、链路标志。默认 45 分钟一轮，单家最短 5 分钟，每家滚动 24 小时最多 72 次。两份结果同批相隔不超过 90 秒，默认各有效 60 分钟，先到期的算。IPinfo Lite 只在本人配置专用凭据后使用。</td></tr>
+<tr><td>DB-IP Lite</td><td>同一地址在本机查库。查看来源和构建日期。库龄超过 30 天会提示更新。可自选本地 MMDB，替换同名文件会重新核验。分歧单列，不能用它代替缺失的在线结果。</td></tr>
+<tr><td>IPQuery 网络标记</td><td>自愿开启。查询请求出口的 VPN、代理、Tor、机房和移动标记。所有尝试合计每 24 小时最多一次。缺字段显示未核实。不会自动查滥用黑名单。撤销后不再查询。</td></tr>
+<tr><td>代理、守护和分流</td><td>检验监听进程、代理、TUN 与适用的 Claude 守护报告。只在能确定当前运行规则时审计 Xray 或 sing-box 的部分规则。Mihomo 等未适配规则、外部集合及动态选择可能无法判断。不会主动连接被保护的网站。</td></tr>
+<tr><td>IPv6、DNS 与时区</td><td>本机只读路由与时区提醒。可选代理 IPv6 回显使用 api6.ipify.org，最短 6 小时，滚动 24 小时最多 4 次。目标域名交给本地代理，代理后续如何解析未核实。</td></tr>
+<tr><td>开机与提醒</td><td>设置里可开关登录启动和灯，选择按需或周期提醒。代启动仅限你选择并核实的已签名代理，已有启动项、权限过高或身份异常时跳过。退出需在托盘右键选择「退出监测」。</td></tr></table></section>
+<section id="term"><em>06　/　可选功能</em><h2>用终端前先查一眼</h2>
+<p>不使用终端可以跳过。进入「设置 → 管理可选功能」，勾「我使用终端」并保存。使用「打开检查终端」或「复制完整命令」。如果想在普通终端输入短命令，另勾 PATH 并二次确认。完全退出 Windows Terminal 或 VS Code 后重开。已有同名命令时请改用复制的完整路径。</p>
+<ul><li><code>ipcheck</code> 只查看当前公共出口和各项提示。</li><li><code>ipcheck --wait 45</code> 最多等 45 秒。按 <kbd>Ctrl + C</kbd> 取消。不会额外发公网请求。</li><li><code>ipcheck --target claude</code> 或 <code>ipcheck --target codex</code> 检查当下的工具条件，不启动。</li><li><code>ipcheck run claude</code> 或 <code>ipcheck run codex</code> 在条件满足后才启动对应的受支持程序。不能传入任意命令。程序更新后会重新核实入口。子程序退出后返回它自己的退出码。</li></ul>
+<p>检查返回 <b>0</b> 表示本次范围符合要求。<b>1</b> 表示需要了解原因。仅当提醒全部属于离线库分歧、静态分流无法展开时，可在了解风险后为本次加 <code>--allow-warn</code>。<b>2</b> 表示阻断或证据不足，参数无权放行。</p>
+<p>需要确认终端的 HTTPS_PROXY 一致，其他代理变量和 NO_PROXY 没有冲突。程序不会写入代理变量。Claude Code 不支持此处的 SOCKS 入口。终端只受管本次创建过程，不会接管用户自行打开的程序，不保证启动后的路由。桌面程序退出、卡住或状态过期时，旧绿灯不能放行。</p></section>
+<section id="data"><em>07　/　隐私和维护</em><h2>想分享时只发干净发行包</h2><p>个人记录保存在当前 Windows 用户下。常规历史按 90 天保留，活动绑定、未结事件、预算和迁移备份单独保留。敏感地址和专用令牌受当前用户的 Windows 数据保护机制保护。本机同用户下的软件仍可能访问这些数据。不要把安装目录或个人数据目录发给别人。</p>
+<p>导出前先核对预览，默认使用新别名，避免选择完整 IP。移除时先在托盘退出，再打开匹配版本的「安装管理.exe」。默认保留记录。若选择清理当前记录还需另行确认，升级备份单独保留。此版本未签名，SHA-256 只校验一致性，请勿关闭安全防护。</p></section>
+<footer>IP Geolocation by <a href="https://db-ip.com/" rel="noreferrer">DB-IP</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a> · 2026-12-01 版原始国家库。在线来源含 <a href="https://ipinfo.io/" rel="noreferrer">IPinfo</a> 与 Cloudflare。许可摘要见 <a href="THIRD-PARTY.txt">第三方说明</a>。本页离线阅读，无追踪脚本。外部链接只在你点击时打开。</footer>
+</main></html>

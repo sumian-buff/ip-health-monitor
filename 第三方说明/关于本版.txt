@@ -1,0 +1,10 @@
+﻿IP 健康监测 4.0.0-rc3
+本版的附加组件、来源与数据库归属见 THIRD-PARTY.txt，基础组件见 说明.txt。
+IP Geolocation by DB-IP  https://db-ip.com
+DB-IP IP to Country Lite · 2026 年 12 月版。数据解压后未经修改，按 CC BY 4.0 使用。
+许可文本  https://creativecommons.org/licenses/by/4.0/legalcode
+国家名及中文显示由 ISO 数据经本地整理而来。保留提供方随附的原始国家表和中文翻译表。
+pycountry 26.2.16   https://pypi.org/project/pycountry/26.2.16/
+iso-codes   https://salsa.debian.org/iso-codes-team/iso-codes
+maxminddb 3.3.0   https://pypi.org/project/maxminddb/3.3.0/
+不包含网站访问记录、用户配置或个人授权的 GeoLite2 数据。服务商没有为本程序背书。

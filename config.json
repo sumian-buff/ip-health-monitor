@@ -1,0 +1,67 @@
+{
+  "schema_version": 4,
+  "profile": "setup",
+  "startup": {
+    "user_sign_in": true,
+    "minimize_to_tray": true,
+    "close_to_tray": true,
+    "mini_window": true
+  },
+  "network": {
+    "proxy_url": "",
+    "tun_alias": "",
+    "country": "",
+    "expected_asn": null,
+    "pin_source": "unbound",
+    "allow_direct": false,
+    "follow_proxy_changes": false
+  },
+  "guard": {
+    "integration": "read_only",
+    "poll_ms": 1000
+  },
+  "sources": {
+    "cloudflare": "https://www.cloudflare.com/cdn-cgi/trace",
+    "ipinfo_plan": "public",
+    "ipinfo_url": "https://ipinfo.io/json",
+    "credential_ref": null,
+    "geo_interval_min": 45,
+    "geo_ttl_min": 60,
+    "manual_min_s": 300,
+    "timeout_s": 8,
+    "confirm_recovery_min_s": 300,
+    "pause_after_failures": 2,
+    "check_warp_gateway": true
+  },
+  "ipv6": {
+    "local_route_audit": true,
+    "proxy_observation": false
+  },
+  "reviews": {
+    "spur_days": 0,
+    "google_days": 0,
+    "muse_days": 0,
+    "session_days": 0
+  },
+  "manual_sites": [],
+  "privacy": {
+    "retention_days": 90,
+    "ip_storage": "dpapi_current_user",
+    "export_default": "masked",
+    "send_diagnostics": false
+  },
+  "optional": {
+    "google_http": false,
+    "youtube_html": false,
+    "geolite2": false,
+    "split_probe": false,
+    "launcher": false
+  },
+  "extras": {
+    "reputation": false,
+    "terminal": false,
+    "protection": false,
+    "db_mode": "builtin",
+    "proxy_autostart": false
+  }
+}

@@ -1,0 +1,1191 @@
+{
+  "base": {
+    "pin": "OK",
+    "proxy": "OK",
+    "epoch": "CURRENT",
+    "storage": "OK",
+    "route_latch": "NONE",
+    "guard": "REPORTED",
+    "cf": "US",
+    "ipinfo": "US",
+    "paired": true,
+    "clock": "GREEN",
+    "asn": "DISABLED",
+    "flags": "EXPECTED",
+    "v6": "NOT_SEEN",
+    "proxy6": "OFF",
+    "site": "UNTESTED",
+    "due_items": []
+  },
+  "cases": [
+    {
+      "id": "A01",
+      "title": "双源符合预期，账号地区仍未验证",
+      "patch": {},
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "只报告已核查的出口。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A02",
+      "title": "仅 Muse 手动记录为俄罗斯",
+      "patch": {
+        "site": "REVIEW"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "YELLOW",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "复核 Muse 路径与提示，其他站点不连带判错。",
+      "summary": [
+        "Muse 需要单独复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Muse　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A03",
+      "title": "同一 IP，只有 IPinfo 从 US 改为 RU",
+      "patch": {
+        "ipinfo": "RU"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留单源差异，敏感登录前建议复核。",
+      "summary": [
+        "地区记录存在差异，建议先复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 俄罗斯",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A04",
+      "title": "同一 IP，两个来源一起改为 RU",
+      "patch": {
+        "ipinfo": "RU",
+        "cf": "RU"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "暂缓该出口上的敏感操作，记录两个来源的变化。",
+      "summary": [
+        "两处都显示俄罗斯，建议暂缓敏感登录",
+        "出口 A　·　Cloudflare 俄罗斯　·　IPinfo 俄罗斯",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A05",
+      "title": "两个来源都不在美国，但国家相互矛盾",
+      "patch": {
+        "ipinfo": "RU",
+        "cf": "SG"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "两处均不符合预期，不能断言具体被判到哪个国家。",
+      "summary": [
+        "两处地区记录均不符合预期",
+        "出口 A　·　Cloudflare 新加坡　·　IPinfo 俄罗斯",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A06",
+      "title": "IP 换成另一个美国 IP",
+      "patch": {
+        "cf": "EXIT_CHANGED"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "优先报告换出口，不记录地区漂移。",
+      "seen_country": "US",
+      "summary": [
+        "固定出口已更换，建议暂缓敏感登录",
+        "出口 A → B　·　新出口显示美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A07",
+      "title": "代理端口改变且未确认",
+      "patch": {
+        "proxy": "CHANGED",
+        "epoch": "INVALID"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "停止派发，重新核对端口和守护配置。",
+      "summary": [
+        "代理设置变了，请先核对",
+        "当前出口未核实　·　此前地区记录已失效",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A08",
+      "title": "刚从休眠恢复",
+      "patch": {
+        "epoch": "INVALID"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "立即丢弃可用性结论，等待这一轮的新证据。",
+      "summary": [
+        "网络正在重新确认",
+        "当前出口未核实　·　此前地区记录已失效",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A09",
+      "title": "守护心跳已过期",
+      "patch": {
+        "guard": "UNKNOWN"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "只把 Claude 守护标成未知，保留其余线路实测。",
+      "summary": [
+        "等待 Claude 守护的新状态",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A10",
+      "title": "Claude 闸门明确关闭",
+      "patch": {
+        "guard": "CLOSED"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "RED",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "高亮 Claude 受限，其他服务保留自身证据。",
+      "summary": [
+        "Claude 守护报告暂停，请先核对",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A11",
+      "title": "仅 Gemini 返回 429",
+      "patch": {
+        "site": "RATE_LIMIT"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "YELLOW",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "暂停该站请求，不宣称 IP 被封。",
+      "summary": [
+        "Gemini 需要单独复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Gemini　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A12",
+      "title": "IPinfo 限流，缺第二来源",
+      "patch": {
+        "ipinfo": "HTTP_429"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "地区覆盖不足，来源卡显示限流，遵守 Retry-After。",
+      "summary": [
+        "还缺核验证据，请稍候",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 限流",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A13",
+      "title": "仅有 Google 欢迎页 200",
+      "patch": {
+        "site": "REACHABLE_ONLY"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "标注只能打开页面，账号始终未验证。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A14",
+      "title": "某站明确提示当前地区不支持",
+      "patch": {
+        "site": "DENIED"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "RED",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "只建议暂缓该站，保留原始原因。",
+      "summary": [
+        "Gemini 出现明确限制或连接异常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Gemini　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A15",
+      "title": "Cloudflare 证书校验失败",
+      "patch": {
+        "cf": "TLS_INVALID"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "停止该连接，暂停来源，不推断攻击或国家。",
+      "summary": [
+        "证书验证失败，暂停该连接",
+        "出口 A　·　Cloudflare 证书异常　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A16",
+      "title": "普通握手超时，没有证书失败证据",
+      "patch": {
+        "cf": "TIMEOUT"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "缺失必要证据，禁止沿用上一次绿灯。",
+      "summary": [
+        "还缺核验证据，请稍候",
+        "出口 A　·　Cloudflare 超时　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A17",
+      "title": "单个 HTTP 时间偏差超过两分钟",
+      "patch": {
+        "clock": "YELLOW"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "先检查缓存及时钟，不把一次偏差说成攻击。",
+      "summary": [
+        "时间偏差较大，建议复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A18",
+      "title": "仅二期模拟 · 经核实的独立时源同向偏差过大",
+      "patch": {
+        "clock": "RED"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "只有经过验证的独立时源才能触发这条红色规则，一期公网响应不会触发。",
+      "phase": 2,
+      "summary": [
+        "独立时源均报告严重偏差",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A19",
+      "title": "存在可选用的非 TUN 公网 IPv6 路由",
+      "patch": {
+        "v6": "CANDIDATE"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "YELLOW",
+        "pending_reviews": 0
+      },
+      "explain": "环境黄角标，提示潜在路径，不能确认应用已泄漏。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A20",
+      "title": "代理回显了公网 IPv6",
+      "patch": {
+        "proxy6": "PUBLIC"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "YELLOW",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "核对代理的 IPv6 出口，不能当成本机旁路。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A21",
+      "title": "可选 IPv6 观察超时",
+      "patch": {
+        "proxy6": "TIMEOUT"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GRAY",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "该子项未知，不认定已封锁，不拖累 IPv4 的实测。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A22",
+      "title": "Spur 或搜索复核到期",
+      "patch": {
+        "due_items": [
+          "SPUR"
+        ]
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 1
+      },
+      "explain": "独立待办角标，不伪造信誉异常。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10　·　待复核 1"
+      ]
+    },
+    {
+      "id": "A23",
+      "title": "人工异常已核实为另一出口",
+      "patch": {
+        "site": "RESOLVED"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "结案保留历史，本站回到未验证。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A24",
+      "title": "发现未预期的 WARP 或 Gateway",
+      "patch": {
+        "flags": "UNEXPECTED"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "复核线路属性。该字段不能证明真实位置。",
+      "summary": [
+        "发现意外链路标志，请核实",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A25",
+      "title": "trace 的可选标志缺失",
+      "patch": {
+        "flags": "UNKNOWN"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GRAY",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "属性未知，不能补成 off。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A26",
+      "title": "用户指定的 ASN 与返回值不一致",
+      "patch": {
+        "asn": "CHANGED"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "核实网络归属，不等同于地区改变。",
+      "summary": [
+        "网络归属变了，建议复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A27",
+      "title": "要求校验 ASN，但返回值缺失",
+      "patch": {
+        "asn": "REQUIRED_MISSING"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "必要项缺失，不能显示已全部核查。",
+      "summary": [
+        "还缺核验证据，请稍候",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A28",
+      "title": "两份记录不是同一轮有效样本",
+      "patch": {
+        "paired": false
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留历史，等待可比的新结果。",
+      "summary": [
+        "还缺核验证据，请稍候",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A29",
+      "title": "同一轮两个非美信号无法配对",
+      "patch": {
+        "cf": "RU",
+        "ipinfo": "RU",
+        "paired": false
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留单源警示，不合成双源确认。",
+      "summary": [
+        "地区记录存在差异，建议先复核",
+        "出口 A　·　Cloudflare 俄罗斯　·　IPinfo 俄罗斯",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A30",
+      "title": "本地数据库不可写",
+      "patch": {
+        "storage": "ERROR"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "停止新外部请求，显示记录不完整。",
+      "summary": [
+        "本地记录不可用，检查已暂停",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A31",
+      "title": "已知红色事件尚未解决，又发生超时",
+      "patch": {
+        "route_latch": "RED",
+        "ipinfo": "TIMEOUT"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留红色事件并同时列出缺失证据。",
+      "summary": [
+        "上次异常还未解除，请先复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 超时",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A32",
+      "title": "上轮单源异常，此轮刚恢复一次",
+      "patch": {
+        "route_latch": "YELLOW"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "需要满足恢复条件才能结案。",
+      "summary": [
+        "上次异常待复核，等待恢复证据",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A33",
+      "title": "首次尚未确认批准的固定 IP",
+      "patch": {
+        "pin": "PENDING",
+        "epoch": "INVALID"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "不绑定当前回显，不自动接受新出口。",
+      "summary": [
+        "请确认首次使用的固定出口",
+        "当前出口未核实　·　此前地区记录已失效",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A34",
+      "title": "首选 IP 不在守护批准集合中",
+      "patch": {
+        "pin": "MISMATCH",
+        "epoch": "INVALID"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "检查批准集合，禁止静默替换。",
+      "summary": [
+        "批准名单变了，暂缓使用这条线路",
+        "当前出口未核实　·　此前地区记录已失效",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A35",
+      "title": "选配 IPv6 端点证书错误",
+      "patch": {
+        "proxy6": "TLS_INVALID"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "RED",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "只停止该连接，保留双源 IPv4 结论。",
+      "summary": [
+        "代理 IPv6 证书异常，暂停该连接",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A36",
+      "title": "仅一个站点的 TLS 验证失败",
+      "patch": {
+        "site": "SITE_TLS"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "RED",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "为该服务显示红灯，不扩展到其他站点。",
+      "summary": [
+        "Gemini 出现明确限制或连接异常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Gemini　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A37",
+      "title": "位置变为 RU 的旧请求在切网后才返回",
+      "patch": {
+        "cf": "RU",
+        "ipinfo": "RU",
+        "epoch": "INVALID"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "过时代次结果不得写入本轮判定或触发事件。",
+      "summary": [
+        "网络正在重新确认",
+        "当前出口未核实　·　此前地区记录已失效",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A38",
+      "title": "单源变为 RU，同时守护状态未知",
+      "patch": {
+        "cf": "RU",
+        "guard": "UNKNOWN"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GRAY",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留地区异常和守护缺失两条原因。",
+      "summary": [
+        "地区记录存在差异，建议先复核",
+        "出口 A　·　Cloudflare 俄罗斯　·　IPinfo 美国",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A39",
+      "title": "只对非美机房代码有疑问，国家仍为 US",
+      "patch": {},
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "机房只用于诊断，不参与投票。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A40",
+      "title": "当前线路异常且有待办和单站提示",
+      "patch": {
+        "cf": "EXIT_CHANGED",
+        "site": "REVIEW",
+        "due_items": [
+          "SPUR"
+        ]
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "YELLOW",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 1
+      },
+      "explain": "优先显示出口异常，其余原因仍可展开。",
+      "summary": [
+        "固定出口已更换，建议暂缓敏感登录",
+        "出口 A → B　·　新出口地区未知",
+        "Gemini　·　示例 08:10　·　待复核 1"
+      ]
+    },
+    {
+      "id": "A41",
+      "title": "一处非美，另一处超时",
+      "patch": {
+        "cf": "RU",
+        "ipinfo": "TIMEOUT"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "已知异常继续保留，显示还缺另一来源。",
+      "summary": [
+        "地区记录存在差异，建议先复核",
+        "出口 A　·　Cloudflare 俄罗斯　·　IPinfo 超时",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A42",
+      "title": "本轮没有可信时间样本",
+      "patch": {
+        "clock": "UNKNOWN"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GRAY",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "时钟栏显示未核实，不伪造校时成功。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A43",
+      "title": "IPv6 路由已知，Spur 和 Google 同时到期",
+      "patch": {
+        "v6": "CANDIDATE",
+        "due_items": [
+          "SPUR",
+          "GOOGLE"
+        ]
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "YELLOW",
+        "pending_reviews": 2
+      },
+      "explain": "长期拓扑提示仍在，另有两项新复核待办。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10　·　待复核 2"
+      ]
+    },
+    {
+      "id": "A44",
+      "title": "完成 Spur 复核，Google 尚未复核",
+      "patch": {
+        "v6": "CANDIDATE",
+        "due_items": [
+          "GOOGLE"
+        ]
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "YELLOW",
+        "pending_reviews": 1
+      },
+      "explain": "只消除已完成的待办，其他提示仍然可见。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10　·　待复核 1"
+      ]
+    },
+    {
+      "id": "A45",
+      "title": "出口换成 B，B 的国家码缺失",
+      "patch": {
+        "cf": "EXIT_CHANGED"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留换线红灯，显示 B 地区未知。",
+      "seen_country": null,
+      "summary": [
+        "固定出口已更换，建议暂缓敏感登录",
+        "出口 A → B　·　新出口地区未知",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A46",
+      "title": "出口换成 B，同时 B 显示俄罗斯",
+      "patch": {
+        "cf": "EXIT_CHANGED"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "仅记录 B 显示俄罗斯，不能记成 A 从美国漂移到俄罗斯。",
+      "seen_country": "RU",
+      "summary": [
+        "固定出口已更换，建议暂缓敏感登录",
+        "出口 A → B　·　新出口显示俄罗斯",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A47",
+      "title": "主状态明确暂停，闸门心跳已过期",
+      "patch": {
+        "guard": "CLOSED"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "RED",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "已确认的关闭优先，缺失的旁证另列。",
+      "summary": [
+        "Claude 守护报告暂停，请先核对",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "Claude 守护　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A48",
+      "title": "手动恢复恰逢断网",
+      "patch": {
+        "cf": "TLS_INVALID"
+      },
+      "expected": {
+        "route": "RED",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "RED",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "保留安全暂停，直到获得当前网络的一次合格试探。",
+      "summary": [
+        "证书验证失败，暂停该连接",
+        "出口 A　·　Cloudflare 证书异常　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A49",
+      "title": "Cloudflare 和 IPinfo 时间均快 150 秒",
+      "patch": {
+        "clock": "YELLOW"
+      },
+      "expected": {
+        "route": "YELLOW",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "YELLOW",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "两个 HTTP 来源未被证明独立，一期只显示时钟复核提醒。",
+      "summary": [
+        "时间偏差较大，建议复核",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "固定线路　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A50",
+      "title": "新基线 B 已确认，旧 IP A 的异常归档",
+      "patch": {},
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GREEN",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "历史中记为已换基线，不能说 A 已恢复。",
+      "pin_alias": "B",
+      "summary": [
+        "已查网络指标正常",
+        "出口 B　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A51",
+      "title": "已知 IPv6 路由，同时代理返回公网 IPv6",
+      "patch": {
+        "v6": "CANDIDATE",
+        "proxy6": "PUBLIC"
+      },
+      "expected": {
+        "route": "GREEN",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "YELLOW",
+        "tray": "GREEN",
+        "topology": "YELLOW",
+        "pending_reviews": 0
+      },
+      "explain": "分开提示本机路由和远端 IPv6 出口。",
+      "summary": [
+        "已查网络指标正常",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 美国",
+        "公开来源　·　示例 08:10"
+      ]
+    },
+    {
+      "id": "A52",
+      "title": "IPinfo 返回 HTTP 403，单次暂停",
+      "patch": {
+        "ipinfo": "HTTP_403"
+      },
+      "expected": {
+        "route": "GRAY",
+        "guard": "GREEN",
+        "site": "GRAY",
+        "environment": "GREEN",
+        "tray": "GRAY",
+        "topology": "GREEN",
+        "pending_reviews": 0
+      },
+      "explain": "不推断账号被封。该来源待复核，双源条件不足。",
+      "summary": [
+        "还缺核验证据，请稍候",
+        "出口 A　·　Cloudflare 美国　·　IPinfo 已拒绝",
+        "固定线路　·　示例 08:10"
+      ]
+    }
+  ]
+}

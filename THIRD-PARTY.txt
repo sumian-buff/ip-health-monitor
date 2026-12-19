@@ -1,0 +1,31 @@
+IP 健康监测 4.0　｜　来源与许可摘要
+
+IP Geolocation by DB-IP
+https://db-ip.com
+https://db-ip.com/db/download/ip-to-country-lite
+DB-IP IP to Country Lite, December 2026. Copyright DB-IP. The MMDB data
+is distributed unchanged after decompressing the official .mmdb.gz file.
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+文件名 country.mmdb　构建日期 2026-12-01
+SHA-256 83d74f5ddede7aa8a842e4025318f5428e06db969593a9210b92c80b17c09c1d
+DB-IP does not endorse the program.  No GeoLite2 or GeoIP2 data is included.
+
+在线地址与地区来自 Cloudflare 和 IPinfo。完整 IP 不随分享包提供。
+https://www.cloudflare.com/   https://ipinfo.io/
+可选网络属性来自 IPQuery https://ipquery.io/
+可选代理 IPv6 地址回显来自 ipify https://www.ipify.org/
+上述服务自行维护数据和访问政策，使用时服务会看到请求出口。
+
+Windows 时区对照摘自 Unicode CLDR release-48 windowsZones.xml，经整理为地区代码集合。
+https://github.com/unicode-org/cldr/blob/release-48/common/supplemental/windowsZones.xml
+Unicode 许可证见 Unicode-License.txt。
+中文国家名取自 pycountry 26.2.16 随附 Debian iso-codes 的 ISO 3166 表，
+对常用显示名做了本地化整理。源文件与 LGPL 许可见发行包第三方说明。
+https://pypi.org/project/pycountry/26.2.16/   https://salsa.debian.org/iso-codes-team/iso-codes
+MMDB Reader for Python 3.3.0, Apache-2.0
+https://github.com/maxmind/MaxMind-DB-Reader-python
+
+使用 Python 3.11、Qt 6.11.3、PySide6 Essentials 6.11.3、Shiboken6 及其他开源组件。
+Qt 和 PySide6 采用外部动态库方式提供，未修改库代码。
+组件的许可、版权及源码地址另见发行包「第三方说明」。
